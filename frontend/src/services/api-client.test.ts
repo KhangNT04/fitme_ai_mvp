@@ -144,4 +144,59 @@ describe("apiClient token refresh", () => {
     expect(localStorage.getItem(AUTH_REFRESH_KEY)).toBe(newRefresh);
     expect(clearListener).not.toHaveBeenCalled();
   });
+
+  it("retries after 403 when the access token was already dropped (Spring anonymous → Access Denied)", async () => {
+    const newAccess = mockJwt(3600);
+    const newRefresh = mockJwt(9000);
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    vi.spyOn(axios, "post").mockResolvedValue({
+      data: { success: true, data: { accessToken: newAccess, refreshToken: newRefresh } },
+    });
+    let calls = 0;
+    apiClient.defaults.adapter = async (config) => {
+      calls += 1;
+      if (calls === 1) throw httpError(403, config);
+      return { data: { ok: true, auth: config.headers.Authorization }, status: 200, statusText: "", headers: {}, config };
+    };
+
+    const res = await apiClient.get("/admin/try-on-monitoring");
+
+    expect(res.data).toEqual({ ok: true, auth: `Bearer ${newAccess}` });
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe(newAccess);
+    expect(clearListener).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh on 403 while a valid access token is still present", async () => {
+    const refreshSpy = vi.spyOn(axios, "post");
+    apiClient.defaults.adapter = async (config) => {
+      throw httpError(403, config);
+    };
+
+    await expect(apiClient.get("/admin/try-on-monitoring")).rejects.toMatchObject({ status: 403 });
+
+    expect(refreshSpy).not.toHaveBeenCalled();
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe(accessToken);
+    expect(clearListener).not.toHaveBeenCalled();
+  });
+
+  it("proactively renews an expired access token before sending the request", async () => {
+    const newAccess = mockJwt(3600);
+    const newRefresh = mockJwt(9000);
+    localStorage.setItem(AUTH_TOKEN_KEY, mockJwt(-60));
+    vi.spyOn(axios, "post").mockResolvedValue({
+      data: { success: true, data: { accessToken: newAccess, refreshToken: newRefresh } },
+    });
+    apiClient.defaults.adapter = async (config) => ({
+      data: { ok: true, auth: config.headers.Authorization },
+      status: 200,
+      statusText: "",
+      headers: {},
+      config,
+    });
+
+    const res = await apiClient.get("/admin/dashboard");
+
+    expect(res.data).toEqual({ ok: true, auth: `Bearer ${newAccess}` });
+    expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBe(newAccess);
+  });
 });

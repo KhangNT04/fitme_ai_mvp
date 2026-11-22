@@ -87,7 +87,41 @@ function isRefreshTokenRejected(error: unknown): boolean {
   return status === 400 || status === 401;
 }
 
-apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+/** Shared single-flight refresh so parallel requests share one token rotation. */
+function enqueueRefresh(): Promise<string | null> {
+  if (!refreshPromise) {
+    refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+/**
+ * Role-gated admin/brand routes return 403 for anonymous callers (Spring default),
+ * not 401. Retry refresh only when the access token is already gone/expired and a
+ * refresh token still exists — never on a real permission denial while logged in.
+ */
+function shouldAttemptTokenRefresh(
+  error: AxiosError,
+  originalRequest: (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined,
+): boolean {
+  if (!originalRequest || originalRequest._retry) return false;
+  const url = originalRequest.url ?? "";
+  if (url.includes("/auth/refresh-token") || url.includes("/auth/login")) return false;
+
+  const status = error.response?.status;
+  if (status === 401) return true;
+  if (status === 403 && typeof window !== "undefined") {
+    const access = localStorage.getItem(AUTH_TOKEN_KEY);
+    const refresh = localStorage.getItem(AUTH_REFRESH_KEY);
+    const accessUnusable = !access || isJwtExpired(access);
+    return accessUnusable && Boolean(refresh);
+  }
+  return false;
+}
+
+apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   if (typeof window !== "undefined") {
     const sessionToken = localStorage.getItem(SESSION_STORAGE_KEY);
     let accessToken = localStorage.getItem(AUTH_TOKEN_KEY);
@@ -97,6 +131,14 @@ apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
       localStorage.removeItem(AUTH_TOKEN_KEY);
       accessToken = null;
       emitAuthDropAccess();
+
+      // Renew before the call when possible — avoids a 403 on role-gated routes
+      // that Spring answers with Access Denied instead of 401 for anonymous callers.
+      const refreshToken = localStorage.getItem(AUTH_REFRESH_KEY);
+      if (refreshToken && !isJwtExpired(refreshToken)) {
+        const renewed = await enqueueRefresh();
+        if (renewed) accessToken = renewed;
+      }
     }
 
     if (sessionToken) {
@@ -113,20 +155,9 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError<ApiResponse<unknown>>) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
-    if (
-      error.response?.status === 401 &&
-      originalRequest &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes("/auth/refresh-token") &&
-      !originalRequest.url?.includes("/auth/login")
-    ) {
+    if (shouldAttemptTokenRefresh(error, originalRequest)) {
       originalRequest._retry = true;
-      if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null;
-        });
-      }
-      const newToken = await refreshPromise;
+      const newToken = await enqueueRefresh();
       if (newToken) {
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return apiClient(originalRequest);

@@ -7,17 +7,9 @@ import { LoadingSkeleton } from "@/components/common/LoadingSkeleton";
 import { ErrorState } from "@/components/common/ErrorState";
 import { EmptyState } from "@/components/common/EmptyState";
 import { emitAuthSessionExpired } from "@/lib/auth-events";
+import { isAuthSessionError } from "@/lib/auth-session-error";
 
 type SkeletonType = "list" | "card" | "detail";
-
-function isUnauthorizedError(error: unknown): boolean {
-  return Boolean(
-    error &&
-      typeof error === "object" &&
-      "status" in error &&
-      (error as { status?: number }).status === 401,
-  );
-}
 
 interface PortalBrandPageProps {
   title: string;
@@ -58,7 +50,7 @@ export function PortalBrandPage({
   alwaysRenderChildren,
   children,
 }: PortalBrandPageProps) {
-  const unauthorized = isUnauthorizedError(error);
+  const unauthorized = isAuthSessionError(error);
   const showContent = !isLoading && !error && !empty;
 
   useEffect(() => {

@@ -16,6 +16,7 @@
 | Backup drill | **DONE** — dump `fitme-20261126-114443.dump` + restore side-DB `fitme_drill` (66 tables) |
 | Perf smoke | p95 products **~557ms** (PASS) |
 | UptimeRobot | Monitor FE `fitme-ai-mvp.vercel.app` **Up**; UI lỗi khi tạo monitor thứ 2 (API health) |
+| PayOS webhook | **DONE** — kênh `fitme-payment` (id 12928, khớp keys Oracle) → `https://213-35-112-238.sslip.io/api/v1/webhooks/payos`. Kênh 12929 (keys khác, ngrok) **không** dùng prod |
 
 ## Còn lại (cần bạn / push)
 
@@ -23,5 +24,4 @@
 2. UptimeRobot: thêm `https://213-35-112-238.sslip.io/actuator/health` (UI “New” đang error — thử lại hoặc + New thủ công)  
 3. Vercel: `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_SENTRY_DSN` (chưa có)  
 4. Sentry: tạo project + DSN ×3 (tab đang GitHub setup)  
-5. PayOS: OTP email Casso → webhook URL IP mới  
-6. Tag `v1.0-rc` / `v1.0.0` sau khi trên hoàn tất  
+5. Tag `v1.0-rc` / `v1.0.0` sau khi trên hoàn tất  

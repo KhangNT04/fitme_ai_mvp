@@ -1,0 +1,3 @@
+name,purchaseUrl,images,tryOnImage,price,category,itemId
+Ao thun basic,https://example.com/p/1,https://example.com/img/1a.jpg|https://example.com/img/1b.jpg,https://example.com/img/1-tryon.jpg,199000,Áo thun,SKU-1
+Quan jean slim,https://example.com/p/2,https://example.com/img/2a.jpg,https://example.com/img/2-tryon.jpg,449000,Quần jean,SKU-2

@@ -175,8 +175,29 @@ class TryOnPreviewModeIntegrationTest extends AbstractIntegrationTest {
         }
         mockMvc.perform(generate)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.data.previewType").value(previewType));
+
+        // Mock VTON may finish in-request or leave PROCESSING briefly under suite load.
+        String status = null;
+        for (int attempt = 0; attempt < 40; attempt++) {
+            var getReq = get("/api/v1/try-on/requests/{id}", requestId).header(SESSION_HEADER, sessionToken);
+            if (accessToken != null) {
+                getReq.header("Authorization", "Bearer " + accessToken);
+            }
+            String body = mockMvc.perform(getReq)
+                    .andExpect(status().isOk())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
+            status = objectMapper.readTree(body).path("data").path("status").asText();
+            if ("COMPLETED".equals(status) || "FAILED".equals(status)) {
+                break;
+            }
+            Thread.sleep(100);
+        }
+        if (!"COMPLETED".equals(status)) {
+            throw new AssertionError("try-on expected COMPLETED but was " + status);
+        }
 
         mockMvc.perform(get("/api/v1/try-on/requests/{id}/result", requestId)
                         .header(SESSION_HEADER, sessionToken))

@@ -83,21 +83,34 @@ class P0TryOnIntegrationTest extends AbstractIntegrationTest {
     /** TRY-GEN-21 */
     @Test
     void aiTryOnGenerationFromManyFreshAccounts_isRateLimited() throws Exception {
+        final String clientIp = "203.0.113.21";
         Product product = testDataHelper.createEligibleProduct("Rate limit top", "Áo thun");
         List<Integer> statuses = new ArrayList<>();
         for (int account = 0; account < 6; account++) {
             String auth = "Bearer " + registerUserAccessToken();
             for (int attempt = 0; attempt < 5; attempt++) {
                 String requestId = objectMapper.readTree(mockMvc.perform(post("/api/v1/try-on/requests")
+                                .with(request -> {
+                                    request.setRemoteAddr(clientIp);
+                                    return request;
+                                })
                                 .header("Authorization", auth)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"previewMode\":\"AVATAR\",\"avatarKey\":\"avatar-female-1\",\"heightCm\":165,\"weightKg\":55}"))
                         .andReturn().getResponse().getContentAsString()).get("data").get("id").asText();
                 mockMvc.perform(post("/api/v1/try-on/requests/{id}/items", requestId)
+                        .with(request -> {
+                            request.setRemoteAddr(clientIp);
+                            return request;
+                        })
                         .header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"productId\":\"%s\",\"role\":\"TOP\",\"selectedSize\":\"M\"}".formatted(product.getId())));
                 statuses.add(mockMvc.perform(post("/api/v1/try-on/requests/{id}/generate", requestId)
+                                .with(request -> {
+                                    request.setRemoteAddr(clientIp);
+                                    return request;
+                                })
                                 .header("Authorization", auth))
                         .andReturn().getResponse().getStatus());
             }

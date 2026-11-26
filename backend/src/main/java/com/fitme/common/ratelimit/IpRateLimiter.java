@@ -68,8 +68,8 @@ public class IpRateLimiter {
         }
     }
 
-    /** Clears all in-memory counters (tests only). */
-    void resetForTests() {
+    /** Clears all in-memory counters (tests only — shared Spring context keeps buckets across IT classes). */
+    public void resetForTests() {
         windows.clear();
     }
 

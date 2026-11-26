@@ -1,4 +1,4 @@
-# Implementation status — 2026-11-26
+# Implementation status — 2026-11-26 (cập nhật)
 
 Đặc tả 1.1 **đã duyệt**. Tiến độ theo Code-DoD / Ops-DoD.
 
@@ -6,44 +6,41 @@
 
 | ID | Hạng mục | Trạng thái |
 |---|---|---|
-| A0 | Smoke tuần 4 | **PARTIAL** — BE/pricing OK; GA4/Clarity env thiếu trên Vercel |
+| A0 | Smoke tuần 4 | **PARTIAL** — FE sống; GA/Clarity ID chưa trên Vercel (false-positive CSS `g-background`); **Oracle API DOWN** (`140-238-1-2.sslip.io` không kết nối được 2026-11-26) |
 | A1–A3 | Sentry FE/BE/VTON | **Code xong** — cần DSN prod (Ops) |
 | A4 | VTON health indicator | **Code xong** |
-| A5 | pytest CI | **Code xong** (53 pytest local pass) |
+| A5 | pytest CI | **Code xong** (53 pytest pass) |
 | A6 | VTON_MAX_JOBS | **Code xong** |
-| A7 | IP rate limit | **Code xong** (unit test pass) |
+| A7 | IP rate limit | **Code xong** + reset limiter giữa IT (tránh 429 nhiễm suite) |
 | A8–A9 | Backup + secret docs | **Docs xong** — drill/tick Ops |
-| B1 | PayOS reconcile | **Code xong** (unit test pass; IT cần Docker) |
-| B2 | Alert PENDING >30p | **Code xong** |
-| B3 | Expire tests | Có trong suite billing |
-| B4 | V46 indexes | **Migration xong** — apply prod sau backup |
-| B5 | Winback + unsubscribe | **Code xong** (flag default off) |
-| B6 | ApiWake UI | **Code xong** |
-| C1 | Top5 | **#1–#5 DONE** (confirm 2026-11-26) |
-| C2 | Brand handover doc | **Xong** |
-| C3 | brand-import CSV/JSON | **Xong** scripts/ |
-| C4 | PWA manifest+SW | **Xong** tối thiểu |
-| D | HANDOVER + RELEASE_NOTES draft | **Draft xong** |
-| Tag rc / v1.0.0 | | **Chưa** — chờ Ops-DoD (DSN, Uptime, drill, GA, deploy) |
+| B1–B6 | Billing / winback / ApiWake / V46 | **Code xong** |
+| C1 | Top5 | **#1–#5 DONE** |
+| C2–C4 | Brand handover / import / PWA+TWA notes | **Xong** (+ CSV→JSON) |
+| D | HANDOVER + RELEASE_NOTES | **Draft** — chờ Ops đo METRICS |
+| Tag rc / v1.0.0 | | **Chưa** — Ops-DoD + Oracle UP |
 
-## Ops-DoD (cần bạn / SSH)
+## Verify local (2026-11-26)
 
-1. Bật Docker Desktop → chạy full `mvn test` / CI xanh local  
-2. Set `NEXT_PUBLIC_GA_ID` + `NEXT_PUBLIC_CLARITY_ID` trên Vercel → verify A0  
-3. Tạo Sentry projects → `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` / `VTON_SENTRY_DSN`  
-4. UptimeRobot: FE + `/actuator/health`  
-5. SSH Oracle: backup drill → ghi ngày vào `BACKUP_RESTORE_ORACLE_POSTGRES.md`  
-6. Tick `SECRET_ROTATION_CHECKLIST.md`  
-7. Deploy Oracle (`deploy-oracle.sh`) + Vercel sau merge  
-8. ~~Confirm Top5~~ — đã làm trong repo  
+| Suite | Kết quả |
+|-------|---------|
+| VTON pytest | **53 passed** |
+| Frontend vitest | **487 passed** (91 files) |
+| Frontend `npm run build` | **OK** |
+| Brand import validate + CSV→JSON | **OK** (~0.2s validate) |
+| Backend IT (Docker fallback PG) | Rate-limit pollution **đã sửa**; re-run subset đang xanh hơn (xem commit follow-up). Full suite nên chạy lại sau fix |
 
-## Verify đã chạy local (không Docker)
+## Ops-DoD (cần bạn / SSH) — blocker tag
 
-- `pytest` VTON: **53 passed**  
-- `IpRateLimiterTest` + `BillingReconcileServiceTest` + stylist unit: **pass**  
-- Vitest `api-transient-error` + `api-client`: **19 passed**  
-- Integration tests: **blocked** — Docker Desktop không chạy  
+1. **Oracle VM / API down** — kiểm tra instance + `docker compose ps` + Caddy  
+2. Docker Desktop bật (đã start được trên máy agent) → full `mvn test`  
+3. Vercel: `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`  
+4. Sentry DSN ×3  
+5. UptimeRobot FE + `/actuator/health`  
+6. Backup drill → ghi ngày vào `BACKUP_RESTORE_ORACLE_POSTGRES.md`  
+7. Tick `SECRET_ROTATION_CHECKLIST.md`  
+8. Deploy Oracle + Vercel sau push  
+9. Tag `v1.0-rc` rồi `v1.0.0`
 
 ## Git
 
-Chưa commit (theo rule: chỉ commit khi bạn yêu cầu). Nói “commit hết” nếu muốn gom PR/commit.
+Commit Code-DoD: `c612c98`. Follow-up IT fix + CSV/TWA docs: commit tiếp theo (không push trừ khi bạn yêu cầu).

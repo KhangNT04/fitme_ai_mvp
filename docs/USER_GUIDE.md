@@ -195,6 +195,8 @@ Trên **Chrome / Edge (Android)** hoặc **Safari (iOS 16.4+)**:
 
 App cài đặt mở ở chế độ toàn màn hình; dữ liệu API vẫn lấy từ mạng (không cache API offline). Icon dùng favicon FitMe AI. Trên môi trường `localhost`/dev thường không đăng ký service worker.
 
+**APK / TWA (tuỳ chọn):** dùng [PWABuilder](https://www.pwabuilder.com/) với URL production → *Package* → *Android* (Trusted Web Activity). Không cần mã nguồn native; store listing và signing key do ops/brand tự quản. Bubblewrap CLI cũng được nếu team đã quen Android tooling.
+
 ---
 
 ## 2. Chuẩn bị local (dev / QA trên máy)

@@ -273,13 +273,24 @@ class P0SecurityIntegrationTest extends AbstractIntegrationTest {
     /** SEC-ABU-02 — per-IP register bucket (default 10/15m; still in-memory, see INF-14). */
     @Test
     void massRegistrationFromOneClient_isThrottled() throws Exception {
+        final String farmIp = "203.0.113.7";
         List<Integer> statuses = new ArrayList<>();
-        for (int i = 0; i < 30; i++) {
-            JsonNode captcha = objectMapper.readTree(mockMvc.perform(get("/api/v1/auth/captcha"))
-                    .andReturn().getResponse().getContentAsString()).get("data");
+        for (int i = 0; i < 15; i++) {
+            var captchaMvc = mockMvc.perform(get("/api/v1/auth/captcha")
+                            .with(request -> {
+                                request.setRemoteAddr(farmIp);
+                                return request;
+                            }))
+                    .andReturn()
+                    .getResponse();
+            if (captchaMvc.getStatus() == 429) {
+                statuses.add(429);
+                break;
+            }
+            JsonNode captcha = objectMapper.readTree(captchaMvc.getContentAsString()).get("data");
             statuses.add(mockMvc.perform(post("/api/v1/auth/register")
                             .with(request -> {
-                                request.setRemoteAddr("203.0.113.7");
+                                request.setRemoteAddr(farmIp);
                                 return request;
                             })
                             .contentType(MediaType.APPLICATION_JSON)

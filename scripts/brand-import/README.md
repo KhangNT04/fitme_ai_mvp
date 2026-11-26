@@ -12,7 +12,14 @@ Scrape chỉ khi có dòng trong [docs/BRAND_SOURCE_APPROVALS.md](../../docs/BRA
 - Mỗi brand cần: `key` (slug), `name`, `ownerEmail`, `logoUrl`, `products[]`.
 - Tham chiếu schema: [examples/brand-template.json](./examples/brand-template.json) và block mẫu trong `fashion-catalog.json`.
 
-**CSV → JSON:** map cột `name`, `purchaseUrl`, `images` (phân cách `|`), `tryOnImage`, `price`, `category`, … rồi gộp vào một object brand.
+**CSV → JSON:**
+
+```bash
+node scripts/brand-import/csv_to_brand_json.mjs scripts/brand-import/examples/brand-template.csv \
+  --key demo-brand --name "Demo Brand" --out /tmp/demo-brand.json
+```
+
+Cột bắt buộc: `name`, `purchaseUrl`, `images` (URL phân cách `|`), `tryOnImage`.
 
 ---
 

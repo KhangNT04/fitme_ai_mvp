@@ -3,6 +3,8 @@ package com.fitme.stylistchat;
 import com.fitme.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.ArrayList;
@@ -15,6 +17,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class P0StylistChatIntegrationTest extends AbstractIntegrationTest {
+
+    @DynamicPropertySource
+    static void allowManySessionsForIpSpamTest(DynamicPropertyRegistry registry) {
+        // SEC-ABU-01 creates many fresh sessions; keep session bucket above chat IP cap.
+        registry.add("fitme.rate-limit.anonymous-session-max", () -> "200");
+    }
 
     private static final String RATE_LIMITED = "Bạn đã gửi quá nhiều tin trong giờ. Vui lòng thử lại sau.";
     private static final String MESSAGE = "Giải giúp tôi bài toán 2 cộng 2 bằng mấy";

@@ -2,8 +2,10 @@ package com.fitme;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fitme.common.ratelimit.IpRateLimiter;
 import com.fitme.common.security.AnonymousSessionFilter;
 import com.fitme.support.TestDatabaseManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -68,7 +70,15 @@ public abstract class AbstractIntegrationTest {
     @Autowired
     protected org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    @Autowired
+    private IpRateLimiter ipRateLimiter;
+
     protected static final String SESSION_HEADER = AnonymousSessionFilter.HEADER;
+
+    @BeforeEach
+    void resetIpRateLimiterBetweenTests() {
+        ipRateLimiter.resetForTests();
+    }
 
     protected String createAnonymousSessionToken() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/v1/sessions/anonymous")

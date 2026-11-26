@@ -4,8 +4,8 @@
 
 | Endpoint | N | p50 | p95 | 5xx% | Ngày | Pass (§5.10) |
 |---|---|---|---|---|---|---|
-| `GET /api/v1/products?limitPerBrand=10` | | | | | | |
-| `GET /actuator/health` | | | | | | |
+| `GET /api/v1/products?limitPerBrand=10` | — | — | — | — | 2026-11-26 | **BLOCKED** — Oracle API unreachable |
+| `GET /actuator/health` | — | — | — | — | 2026-11-26 | **BLOCKED** — connection refused / unable to connect |
 
 **Cách đo (gợi ý):**
 

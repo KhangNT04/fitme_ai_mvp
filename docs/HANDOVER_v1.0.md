@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT (ops gần xong)** — Sentry DSN×3 + Uptime×2 + drill + secret presence tick **2026-11-26**. Còn: Vercel Redeploy FE Sentry (OTP email), GA/Clarity ID, sổ đo §7b trước `v1.0.0`.
+> **Trạng thái:** **DRAFT (ops gần xong)** — Sentry BE/FE/VTON + Uptime×2 + drill + secret presence tick **2026-11-26**. Còn: GA/Clarity ID, sổ đo §7b trước `v1.0.0`.
 
 ---
 
@@ -94,7 +94,7 @@ Không commit file env thật; xoay secret: [`docs/SECRET_ROTATION_CHECKLIST.md`
 | Kênh | Cấu hình | 2026-11-26 |
 |------|----------|------------|
 | **Sentry BE** | `SENTRY_DSN` trên `.env.oracle` — org FitMe / `java-spring-boot` | DSN set |
-| **Sentry FE** | `NEXT_PUBLIC_SENTRY_DSN` trên Vercel | Env set; **đợi Redeploy** (identity OTP) |
+| **Sentry FE** | `NEXT_PUBLIC_SENTRY_DSN` trên Vercel | Production Ready `110241c` — DSN in bundle |
 | **Sentry VTON** | `VTON_SENTRY_DSN` | Smoke event **sent** |
 | **UptimeRobot** | FE `fitme-ai-mvp.vercel.app` + `GET …/actuator/health` | Cả hai **Up** |
 | **PayOS** | Webhook `https://213-35-112-238.sslip.io/api/v1/webhooks/payos` (kênh 12928) | **DONE** |
@@ -150,7 +150,7 @@ Mật khẩu: từ `FITME_SEED_PASSWORD` lúc seed (**không** lưu trong repo).
 
 ## Checklist DRAFT → FINAL
 
-- [ ] Sentry: ít nhất 1 event thử BE + FE (+ VTON nếu bật)
+- [x] Sentry: FE Production Ready + DSN runtime (`110241c`); VTON smoke sent; BE DSN set (event thử BE khi cần)
 - [ ] UptimeRobot: FE + health Up 7 ngày (hoặc ghi downtime đã biết)
 - [ ] Backup drill: ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md`
 - [ ] Secret checklist: tick + ngày

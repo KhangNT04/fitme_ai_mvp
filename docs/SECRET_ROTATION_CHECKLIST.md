@@ -39,7 +39,7 @@ Sau khi đổi secret: `./deploy/oracle/scripts/deploy-oracle.sh --no-pull` (VM)
 |--------|------|:----:|:-------:|---------|
 | Sentry BE | `SENTRY_DSN` | ☑ | ☐ | Org FitMe / java-spring-boot |
 | Sentry VTON | `VTON_SENTRY_DSN` | ☑ | ☐ | Smoke event sent 2026-11-26 |
-| Sentry FE | `NEXT_PUBLIC_SENTRY_DSN` | ☐ | ☑ | Đã thêm trên Vercel; **chờ Redeploy** (identity email OTP) |
+| Sentry FE | `NEXT_PUBLIC_SENTRY_DSN` | ☑ | ☐ | Production `110241c` 2026-11-26 — DSN baked in client bundle |
 
 ## Quy trình xoay JWT (tóm tắt)
 

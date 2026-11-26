@@ -7,7 +7,7 @@
 
 ## Sprint A — Observability, bảo mật IP, VTON, backup
 
-- **Sentry (optional):** SDK backend (`SENTRY_DSN`), frontend (`@sentry/nextjs`, `NEXT_PUBLIC_SENTRY_DSN`), ai-vton (`VTON_SENTRY_DSN`). Build/run OK khi DSN trống.
+- **Sentry (optional):** SDK backend (`SENTRY_DSN`), frontend (`@sentry/react` + `@sentry/node`, `NEXT_PUBLIC_SENTRY_DSN`), ai-vton (`VTON_SENTRY_DSN`). Build/run OK khi DSN trống.
 - **Health & uptime:** Actuator health gồm kiểm tra ai-vton; tài liệu UptimeRobot (`DEPLOY_ORACLE_CLOUD.md`).
 - **VTON job cap:** `VTON_MAX_JOBS` + mã lỗi `BUSY`; pytest CI cho ai-vton (`test_job_limits.py`, workflow CI).
 - **Rate limit theo IP:** Login, MFA login, captcha, session anon, chat stylist, try-on generate — `IpRateLimiter` + test integration (`IpRateLimitIntegrationTest`, P0 try-on/chat spam).

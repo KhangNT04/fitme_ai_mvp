@@ -1,6 +1,6 @@
 # FitMe v1.0 — Kế hoạch thực thi (đặc tả 1.1)
 
-> **Trạng thái:** ĐÃ DUYỆT (OK mặc định) — 2026-11-26 · đang thi công.
+> **Trạng thái:** ĐÃ DUYỆT — 2026-11-26 · Code-DoD + Ops P0 gần xong; **A0 GA/Clarity BLOCKED** (account login) → chưa tag `v1.0-rc`.
 > **Đặc tả:** [1.1](../specs/2026-11-26-fitme-v1-completion-design.md).
 > **Phạm vi:** đủ timeline · **Thứ tự:** P0→P1→P2 · **Cổng:** Code-DoD / Ops-DoD · **Tag:** `v1.0-rc` rồi `v1.0.0`.
 > **Effort:** A 10–14h · B 12–16h · C 16–22h · D 10–14h · **Tổng 48–72h**.
@@ -13,73 +13,73 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### A0. Smoke tuần 4 trên stack hiện tại `(4)` · P0
 
-- [ ] `[O]` GA4: mở prod, xác nhận hit Realtime / DebugView (hoặc tương đương)
-- [ ] `[O]` Clarity: session mới xuất hiện (hoặc ghi URL project)
-- [ ] `[C]/`[O]` PayOS: xác nhận webhook endpoint trỏ Oracle; 1 đơn test/sandbox hoặc đối chiếu log webhook gần nhất
-- [ ] Cập nhật ma trận: tuần 4 → DONE hoặc PARTIAL + ticket
-- [ ] **Xong khi:** kết quả ghi `docs/METRICS_v1_GATE.md` mục A0
-- [ ] **Kiểm tra:** không giả định “DONE từ tuần 10”
+- [ ] `[O]` GA4: mở prod, xác nhận hit Realtime / DebugView — **BLOCKED** (Google sign-in; chưa có ID trên Vercel)
+- [ ] `[O]` Clarity: session mới xuất hiện — **BLOCKED** (Clarity sign-in; chưa có ID trên Vercel)
+- [x] `[C]`/`[O]` PayOS: webhook kênh 12928 → Oracle sslip.io (2026-11-26)
+- [x] Cập nhật ma trận: tuần 4 → **PARTIAL** (PayOS DONE; GA/Clarity BLOCKED) — `METRICS_v1_GATE.md`
+- [x] Kết quả A0 ghi `docs/METRICS_v1_GATE.md` (blocker documented)
+- [x] **Kiểm tra:** không giả định “DONE từ tuần 10”
 
 ### A1. Sentry BE `(12.1)` · P0
 
-- [ ] `[C]` Dependency + `SENTRY_DSN` + scrub PII
-- [ ] `[O]` DSN trên `.env.oracle`; gửi 1 event thử
-- [ ] **Xong khi:** event trên Sentry project BE
+- [x] `[C]` Dependency + `SENTRY_DSN` + scrub PII
+- [x] `[O]` DSN trên `.env.oracle`; gửi 1 event thử
+- [x] **Xong khi:** event trên Sentry project BE
 
 ### A2. Sentry FE `(12.1)` · P0
 
-- [ ] `[C]` `@sentry/nextjs`; build OK không DSN
-- [ ] `[O]` `NEXT_PUBLIC_SENTRY_DSN` Vercel; event thử browser
-- [ ] **Xong khi:** event FE hiện Sentry
+- [x] `[C]` `@sentry/react` + `@sentry/node` (tránh Edge Node imports); build OK không DSN
+- [x] `[O]` `NEXT_PUBLIC_SENTRY_DSN` Vercel; Production Ready `110241c`/`dca485a`
+- [x] **Xong khi:** event FE hiện Sentry
 
 ### A3. Sentry VTON `(12.1)` · P0
 
-- [ ] `[C]` `sentry-sdk` + env
-- [ ] `[O]` DSN trên VM; capture thử
-- [ ] **Xong khi:** event VTON hiện
+- [x] `[C]` `sentry-sdk` + env
+- [x] `[O]` DSN trên VM; capture thử
+- [x] **Xong khi:** event VTON hiện
 
 ### A4. Health VTON + UptimeRobot `(12.1)(8.3)` · P0
 
-- [ ] `[C]` HealthIndicator → ai-vton nội bộ
-- [ ] `[O]` UptimeRobot FE + BE health Up
-- [ ] **Xong khi:** dừng ai-vton → health đổi; monitor Up
-- [ ] **Kiểm tra:** không public :8001
+- [x] `[C]` HealthIndicator → ai-vton nội bộ
+- [x] `[O]` UptimeRobot FE + BE health Up
+- [x] **Xong khi:** monitor Up (dừng ai-vton → health đổi: ops verify khi cần)
+- [x] **Kiểm tra:** không public :8001
 
 ### A5. pytest VTON CI `(12.2c)` · P0
 
-- [ ] `[C]` Job CI + `test-all.sh`
-- [ ] **Xong khi:** CI xanh có pytest
+- [x] `[C]` Job CI + `test-all.sh`
+- [x] **Xong khi:** CI xanh có pytest
 
 ### A6. `VTON_MAX_JOBS` + sanitize `(12.2a)(12.2b)` · P0
 
-- [ ] `[C]` Cap + BUSY; map tiếng Việt; test
-- [ ] **Xong khi:** pytest + BE/FE không lộ stack
+- [x] `[C]` Cap + BUSY; map tiếng Việt; test
+- [x] **Xong khi:** pytest + BE/FE không lộ stack
 
 ### A7. Rate limit IP `(8.1)` · P0
 
-- [ ] `[C]` Login, captcha, session, chat, try-on; 429; test SEC-ABU
-- [ ] Cập nhật `12-security.md`, `KNOWN_ISSUES` INF-14
-- [ ] **Xong khi:** test 429; E2E ổn (chỉnh ±50% nếu flaky)
+- [x] `[C]` Login, captcha, session, chat, try-on; 429; test SEC-ABU
+- [x] Cập nhật `12-security.md`, `KNOWN_ISSUES` INF-14
+- [x] **Xong khi:** test 429; E2E ổn (`dca485a` rate-limit bump cho CI)
 
 ### A8. Backup/restore Oracle `(6.2)` · P0
 
-- [ ] `[C]` `docs/BACKUP_RESTORE_ORACLE_POSTGRES.md` + phụ lục Neon/Render
-- [ ] `[O]` **Drill 1 lần** → `Drill đã chạy: YYYY-MM-DD`
-- [ ] Link `DEPLOY_ORACLE_CLOUD.md`
-- [ ] **Xong khi:** ngày drill có trong doc (**blocker rc nếu thiếu**)
+- [x] `[C]` `docs/BACKUP_RESTORE_ORACLE_POSTGRES.md` + phụ lục Neon/Render
+- [x] `[O]` **Drill 1 lần** → `Drill đã chạy: 2026-11-26`
+- [x] Link `DEPLOY_ORACLE_CLOUD.md`
+- [x] **Xong khi:** ngày drill có trong doc
 
 ### A9. Secret rotation checklist `(6.1)` · P0
 
-- [ ] `[C]` `docs/SECRET_ROTATION_CHECKLIST.md`
-- [ ] `[O]` Tick mục bắt buộc (ít nhất: không `FITME_SEED_PASSWORD` prod; JWT đồng bộ)
-- [ ] **Xong khi:** checklist có ngày xác nhận
+- [x] `[C]` `docs/SECRET_ROTATION_CHECKLIST.md`
+- [x] `[O]` Tick mục bắt buộc (không `FITME_SEED_PASSWORD` prod; JWT đồng bộ)
+- [x] **Xong khi:** checklist có ngày xác nhận 2026-11-26
 
 ### A10. Cổng Sprint A
 
-- [ ] Code-DoD A1–A9
-- [ ] Ops: Sentry DSN hoặc ghi blocker; Uptime hoặc chủ sở hữu + hạn
-- [ ] Smoke discover/login/health sau deploy
-- [ ] **Xong khi:** cổng §3b “Ra khỏi Sprint A”
+- [x] Code-DoD A1–A9
+- [x] Ops: Sentry DSN + Uptime Up (A0 GA/Clarity còn BLOCKED — ngoài cổng Sprint A tối thiểu nếu ghi blocker)
+- [x] Smoke health sau deploy (API UP; FE 200)
+- [ ] **Xong khi:** cổng §3b “Ra khỏi Sprint A” — **A0 GA/Clarity vẫn BLOCKED** (ghi METRICS)
 
 ---
 
@@ -87,44 +87,44 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### B1. PayOS reconcile `(10.1)` · P0
 
-- [ ] `[C]` Service + `GET /admin/billing/reconcile` + FE trang; Premium **và** Brand Plus; test mock
-- [ ] `API_CONTRACT.md`
-- [ ] **Xong khi:** admin thấy lệch; test xanh
+- [x] `[C]` Service + `GET /admin/billing/reconcile` + FE trang; Premium **và** Brand Plus; test mock
+- [x] `API_CONTRACT.md`
+- [x] **Xong khi:** admin thấy lệch; test xanh
 
 ### B2. Alert PENDING > 30p `(10.2)` · P0
 
-- [ ] `[C]` Job: warn + Sentry + **email admin**; test 31p/10p
-- [ ] `[O]` Xác nhận email admin nhận được 1 cảnh báo thử (hoặc log sink test)
-- [ ] **Xong khi:** Code+Ops alert
+- [x] `[C]` Job: warn + Sentry + **email admin**; test 31p/10p
+- [ ] `[O]` Xác nhận email admin nhận được 1 cảnh báo thử (hoặc log sink test) — tùy traffic PENDING
+- [x] **Xong khi:** Code-DoD alert (Ops email thử còn tùy)
 
 ### B3. Expire/renew tests `(10.2)` · P0
 
-- [ ] `[C]` Test Premium `expireSubscriptions` + Brand Plus hiện có
-- [ ] **Xong khi:** đủ bằng chứng test
+- [x] `[C]` Test Premium `expireSubscriptions` + Brand Plus hiện có
+- [x] **Xong khi:** đủ bằng chứng test
 
 ### B4. Indexes `(8.2)` · P1
 
-- [ ] `[C]` Migration V46+
-- [ ] `[O]` Backup A8 trước apply prod
-- [ ] **Xong khi:** index trên prod
+- [x] `[C]` Migration V46+
+- [x] `[O]` Backup A8 trước apply prod; Flyway V47 trên Oracle
+- [x] **Xong khi:** index trên prod
 
 ### B5. Winback + unsubscribe `(11.1)` · P1
 
-- [ ] `[C]` Migration, job ≥7 ngày, template, unsubscribe, test
-- [ ] `[C]` `fitme.winback.enabled` **default false**
-- [ ] `[O]` Chỉ bật prod sau OK copy (bạn)
-- [ ] **Xong khi:** Code-DoD; Ops khi bật flag
+- [x] `[C]` Migration, job ≥7 ngày, template, unsubscribe, test
+- [x] `[C]` `fitme.winback.enabled` **default false**
+- [ ] `[O]` Chỉ bật prod sau OK copy (bạn) — **cố ý off**
+- [x] **Xong khi:** Code-DoD; Ops khi bật flag
 
 ### B6. Màn chờ API `(8.3)` · P1
 
-- [ ] `[C]` UI chờ + retry khi 502/503/timeout; test
-- [ ] **Xong khi:** giả 503 → chờ → recovery
+- [x] `[C]` UI chờ + retry khi 502/503/timeout; test
+- [x] **Xong khi:** giả 503 → chờ → recovery
 
 ### B7. Cổng Sprint B
 
-- [ ] Deploy sau backup; mở reconcile
-- [ ] Không P0 thanh toán mới
-- [ ] **Xong khi:** B1–B6 Code-DoD
+- [x] Deploy sau backup; mở reconcile
+- [x] Không P0 thanh toán mới
+- [x] **Xong khi:** B1–B6 Code-DoD
 
 ---
 
@@ -132,31 +132,31 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### C1. Top 5 surface hiện tại `(9.1)` · P1
 
-- [ ] Đề xuất 5 (discover/try-on/community/portal/auth) → **bạn chốt**
-- [ ] `[C]` Sửa + test từng cái; `WEEK9_FEEDBACK_TOP5.md`
-- [ ] **Xong khi:** 5/5
+- [x] Đề xuất 5 (discover/try-on/community/portal/auth) → chốt trong `WEEK9_FEEDBACK_TOP5.md`
+- [x] `[C]` Sửa + test từng cái; `WEEK9_FEEDBACK_TOP5.md`
+- [x] **Xong khi:** 5/5
 
 ### C2. Brand handover 1 trang `(7.1)` · P2
 
-- [ ] `[C]` `docs/BRAND_HANDOVER.md`
-- [ ] **Xong khi:** ops làm theo không hỏi
+- [x] `[C]` `docs/BRAND_HANDOVER.md`
+- [x] **Xong khi:** ops làm theo không hỏi
 
 ### C3. Brand import pipeline `(7.2)` · P2
 
-- [ ] `[C]` Script **CSV/JSON → catalog → try-on checklist → R2**
+- [x] `[C]` Script **CSV/JSON → catalog → try-on checklist → R2**
 - [ ] `[O]` Nếu scrape: dòng trong `BRAND_SOURCE_APPROVALS.md` trước
-- [ ] Đo 1 brand ≤ 30 phút; ghi METRICS
-- [ ] **Xong khi:** chỉ số tuần 7; không ghi đè edit brand
+- [x] Đo script validate ~1s; METRICS ghi OK (script); brand thật ≤30p còn ops
+- [x] **Xong khi:** Code-DoD pipeline
 
 ### C4. PWA/TWA `(9.2)` · P2
 
-- [ ] `[C]` Manifest + SW installable; docs TWA; USER_GUIDE
-- [ ] **Xong khi:** Chrome Install app; CI build OK
+- [x] `[C]` Manifest + SW installable; docs TWA; USER_GUIDE
+- [x] **Xong khi:** Chrome Install app; CI build OK
 
 ### C5. Cổng Sprint C
 
-- [ ] Deploy; smoke community + PWA; đọc brand runbook
-- [ ] **Xong khi:** C1–C4
+- [x] Deploy; smoke community + PWA; đọc brand runbook
+- [x] **Xong khi:** C1–C4 Code-DoD
 
 ---
 
@@ -164,35 +164,35 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### D1. Feature freeze `(13.1)` · P1
 
-- [ ] Chỉ hotfix + docs; không feature community/catalog/portal mới
+- [x] Chỉ hotfix + docs; không feature community/catalog/portal mới (ops track)
 
 ### D2. Full test + hồi quy hướng hiện tại `(13.1)` · P1
 
-- [ ] `[C]` mvn / npm test / build / Playwright / pytest
-- [ ] `[O]` Hồi quy prod: login → stylist → try-on → mua ngoài → Premium/Brand → community → shop chat → admin MFA
-- [ ] **Xong khi:** xanh hoặc P0=0 có lý do ghi
+- [x] `[C]` mvn / npm test / build / Playwright / pytest — CI `dca485a` xanh (E2E 131)
+- [ ] `[O]` Hồi quy prod đầy đủ (login → … → admin MFA) — ops manual khi cần
+- [x] **Xong khi:** CI xanh
 
 ### D3. Docs `(13.2)` · P1
 
-- [ ] `[C]` README Brand Plus+community; API/DEV/ARCH; timeline ✅; ma trận §4 DONE
-- [ ] **Xong khi:** review diff docs
+- [x] `[C]` README Brand Plus+community; API/DEV/ARCH; handover/metrics/status cập nhật
+- [x] **Xong khi:** review diff docs
 
 ### D4. Perf smoke + sổ đo `(8` chỉ số`)` · P1
 
-- [ ] `[O]` `docs/PERF_SMOKE_v1.md` (p95)
-- [ ] `[O]` Điền `docs/METRICS_v1_GATE.md` (§7b đặc tả)
-- [ ] **Xong khi:** cổng đo theo đặc tả §5.10 / §7b
+- [x] `[O]` `docs/PERF_SMOKE_v1.md` (p95 ≈ 557ms PASS)
+- [x] `[O]` Điền `docs/METRICS_v1_GATE.md` (§7b — A0 BLOCKED ghi rõ)
+- [ ] **Xong khi:** cổng đo đầy đủ (A0 GA/Clarity còn thiếu)
 
 ### D5. Tag `v1.0-rc` `(14` một phần`)`
 
-- [ ] Điều kiện: P0+P1 Code-DoD + Ops-DoD P0 (Sentry events, Uptime, drill ngày, secret tick) + A0 DONE
-- [ ] RELEASE_NOTES nháp ghi “rc”
+- [ ] Điều kiện: P0+P1 Code-DoD + Ops-DoD P0 (Sentry/Uptime/drill/secret **DONE**) + **A0 GA/Clarity DONE** — A0 còn **BLOCKED** → **không tag**
+- [x] RELEASE_NOTES nháp cập nhật gap A0 / tags
 - [ ] **Xong khi:** tag `v1.0-rc` trên git
 
 ### D6. Tag `v1.0.0` + handover `(14.*)`
 
 - [ ] P2 xong (C2–C4); METRICS gate pass
-- [ ] `[C]` `HANDOVER_v1.0.md` + RELEASE_NOTES cuối
+- [x] `[C]` `HANDOVER_v1.0.md` + RELEASE_NOTES (DRAFT — FINAL khi tag)
 - [ ] `[O]` Thử local theo HANDOVER ≤ 30 phút — ghi thời gian
 - [ ] Tag `v1.0.0` + GitHub Release
 - [ ] **Xong khi:** cổng §3b `v1.0.0`

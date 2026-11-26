@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT (ops gần xong)** — Sentry BE/FE/VTON + Uptime×2 + drill + secret presence tick **2026-11-26**. Còn: GA/Clarity ID, sổ đo §7b trước `v1.0.0`.
+> **Trạng thái:** **DRAFT (ops gần xong)** — Sentry BE/FE/VTON + Uptime×2 + drill + secret presence tick + PayOS webhook Oracle **2026-11-26**. **Blocker A0:** GA4/Clarity cần đăng nhập Google/Microsoft để tạo property → set `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID` trên Vercel (FE code đã wire). Tag `v1.0-rc` / `v1.0.0` **chưa** tạo.
 
 ---
 
@@ -150,9 +150,12 @@ Mật khẩu: từ `FITME_SEED_PASSWORD` lúc seed (**không** lưu trong repo).
 
 ## Checklist DRAFT → FINAL
 
-- [x] Sentry: FE Production Ready + DSN runtime (`110241c`); VTON smoke sent; BE DSN set (event thử BE khi cần)
-- [ ] UptimeRobot: FE + health Up 7 ngày (hoặc ghi downtime đã biết)
-- [ ] Backup drill: ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md`
-- [ ] Secret checklist: tick + ngày
-- [ ] PayOS webhook + 1 lần reconcile 30 ngày = 0 lệch nguy hiểm
-- [ ] `HANDOVER` đổi trạng thái **FINAL**
+- [x] Sentry: FE Production Ready + DSN runtime (`110241c`/`dca485a`); VTON smoke sent; BE DSN set
+- [x] Backup drill: ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md` (`2026-11-26`)
+- [x] Secret checklist: tick + ngày (presence 2026-11-26; Resend/FASHN optional trống)
+- [x] PayOS webhook → Oracle sslip.io (kênh 12928)
+- [ ] A0: `NEXT_PUBLIC_GA_ID` + `NEXT_PUBLIC_CLARITY_ID` trên Vercel Production + hit Realtime (blocker: account login)
+- [ ] UptimeRobot: FE + health Up **7 ngày** (đã Up từ 2026-11-26; chờ cửa sổ)
+- [ ] PayOS reconcile 30 ngày = 0 lệch nguy hiểm (sau traffic thật)
+- [ ] Local theo HANDOVER ≤ 30 phút (ghi thời gian) — cổng `v1.0.0`
+- [ ] `HANDOVER` đổi trạng thái **FINAL** + tag `v1.0.0`

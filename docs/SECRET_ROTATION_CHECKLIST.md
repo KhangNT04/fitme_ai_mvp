@@ -39,7 +39,9 @@ Sau khi đổi secret: `./deploy/oracle/scripts/deploy-oracle.sh --no-pull` (VM)
 |--------|------|:----:|:-------:|---------|
 | Sentry BE | `SENTRY_DSN` | ☑ | ☐ | Org FitMe / java-spring-boot |
 | Sentry VTON | `VTON_SENTRY_DSN` | ☑ | ☐ | Smoke event sent 2026-11-26 |
-| Sentry FE | `NEXT_PUBLIC_SENTRY_DSN` | ☑ | ☐ | Production `110241c` 2026-11-26 — DSN baked in client bundle |
+| Sentry FE | `NEXT_PUBLIC_SENTRY_DSN` | ☑ | ☐ | Production `110241c`/`dca485a` — DSN baked in client bundle |
+| GA4 (A0) | `NEXT_PUBLIC_GA_ID` | ☐ | ☑ | **BLOCKED** 2026-11-26: chưa tạo property (Google sign-in); FE wire sẵn |
+| Clarity (A0) | `NEXT_PUBLIC_CLARITY_ID` | ☐ | ☑ | **BLOCKED** 2026-11-26: chưa tạo project (Clarity sign-in); FE wire sẵn |
 
 ## Quy trình xoay JWT (tóm tắt)
 

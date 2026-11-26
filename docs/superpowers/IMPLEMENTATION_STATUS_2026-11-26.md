@@ -27,10 +27,11 @@
 - GA4 Measurement ID: `G-BLG4C9HNW6` (property FitMe / stream FitMe Web → `fitme-ai-mvp.vercel.app`)
 - Clarity Project ID: `zjry0umcgk`
 - Vercel Production: `NEXT_PUBLIC_GA_ID` + `NEXT_PUBLIC_CLARITY_ID` (Config) set 2026-11-26
+- Prod re-verify 2026-11-26: Ready `fitme-ai-bqkh315sv` (`dpl_9eYYvJw5pAv7Ng8VmMoHRijtVg5r`) — `gtag` + `window.clarity` + both IDs in runtime DOM
 
 ## Còn lại
 
-1. Tag **`v1.0-rc`** — **DONE** (annotated, pushed) sau Ready deploy `15ecab7` + verify gtag/Clarity runtime.
+1. Tag **`v1.0-rc`** — **DONE** (annotated, pushed @ `15ecab7`; re-verified on Ready `fitme-ai-bqkh315sv`).
 2. Tag **`v1.0.0`** — **chưa**: cần handover local ≤30p + METRICS §7b còn CHƯA/STARTED (uptime 7d, reconcile, …).
 
 Secret checklist + HANDOVER + METRICS cập nhật 2026-11-26 (A0 DONE).

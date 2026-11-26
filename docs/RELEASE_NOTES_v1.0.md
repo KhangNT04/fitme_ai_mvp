@@ -13,7 +13,7 @@
 - **Rate limit theo IP:** Login, MFA login, captcha, session anon, chat stylist, try-on generate — `IpRateLimiter` + test integration (`IpRateLimitIntegrationTest`, P0 try-on/chat spam).
 - **Backup Oracle Postgres:** `docs/BACKUP_RESTORE_ORACLE_POSTGRES.md` + quy trình pg_dump trên VM.
 - **Secret rotation:** `docs/SECRET_ROTATION_CHECKLIST.md`.
-- **Smoke tuần 4 / cổng A0:** Ma trận trong `docs/METRICS_v1_GATE.md` (GA/Clarity/PayOS — một phần PARTIAL).
+- **Smoke tuần 4 / cổng A0:** Ma trận trong `docs/METRICS_v1_GATE.md` — GA4/Clarity/PayOS **DONE** (2026-11-26).
 
 ---
 

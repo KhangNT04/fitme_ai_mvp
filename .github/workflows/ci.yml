@@ -154,6 +154,13 @@ jobs:
           FITME_AUTH_EXPOSE_VERIFICATION_CODE: "true"
           FITME_AUTH_MIN_FORM_MS: "0"
           FITME_TEST_EXPOSE_RESET_TOKENS: "true"
+          # E2E shares one runner IP; default prod-ish caps (login 30/15m) trip mid-suite.
+          FITME_RATE_LIMIT_LOGIN_MFA_MAX: "2000"
+          FITME_RATE_LIMIT_CAPTCHA_MAX: "2000"
+          FITME_RATE_LIMIT_REGISTER_MAX: "2000"
+          FITME_RATE_LIMIT_ANONYMOUS_SESSION_MAX: "2000"
+          FITME_RATE_LIMIT_STYLIST_CHAT_SEND_MAX: "2000"
+          FITME_RATE_LIMIT_TRY_ON_GENERATE_MAX: "2000"
         run: |
           mvn spring-boot:run -q &
           echo $! > ../backend.pid

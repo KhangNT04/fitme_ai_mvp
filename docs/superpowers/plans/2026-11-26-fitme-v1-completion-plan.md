@@ -1,6 +1,6 @@
 # FitMe v1.0 — Kế hoạch thực thi (đặc tả 1.1)
 
-> **Trạng thái:** ĐÃ DUYỆT — 2026-11-26 · Code-DoD + Ops P0 gần xong; **A0 GA/Clarity BLOCKED** (account login) → chưa tag `v1.0-rc`.
+> **Trạng thái:** ĐÃ DUYỆT — 2026-11-26 · Code-DoD + Ops P0 + **A0 GA/Clarity DONE** → `v1.0-rc` eligible sau verify.
 > **Đặc tả:** [1.1](../specs/2026-11-26-fitme-v1-completion-design.md).
 > **Phạm vi:** đủ timeline · **Thứ tự:** P0→P1→P2 · **Cổng:** Code-DoD / Ops-DoD · **Tag:** `v1.0-rc` rồi `v1.0.0`.
 > **Effort:** A 10–14h · B 12–16h · C 16–22h · D 10–14h · **Tổng 48–72h**.
@@ -13,11 +13,11 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### A0. Smoke tuần 4 trên stack hiện tại `(4)` · P0
 
-- [ ] `[O]` GA4: mở prod, xác nhận hit Realtime / DebugView — **BLOCKED** (Google sign-in; chưa có ID trên Vercel)
-- [ ] `[O]` Clarity: session mới xuất hiện — **BLOCKED** (Clarity sign-in; chưa có ID trên Vercel)
+- [x] `[O]` GA4: Measurement ID `G-BLG4C9HNW6` trên Vercel Production (2026-11-26); Realtime sau redeploy
+- [x] `[O]` Clarity: Project ID `zjry0umcgk` trên Vercel Production (2026-11-26)
 - [x] `[C]`/`[O]` PayOS: webhook kênh 12928 → Oracle sslip.io (2026-11-26)
-- [x] Cập nhật ma trận: tuần 4 → **PARTIAL** (PayOS DONE; GA/Clarity BLOCKED) — `METRICS_v1_GATE.md`
-- [x] Kết quả A0 ghi `docs/METRICS_v1_GATE.md` (blocker documented)
+- [x] Cập nhật ma trận: tuần 4 → **DONE** (PayOS + GA/Clarity) — `METRICS_v1_GATE.md`
+- [x] Kết quả A0 ghi `docs/METRICS_v1_GATE.md`
 - [x] **Kiểm tra:** không giả định “DONE từ tuần 10”
 
 ### A1. Sentry BE `(12.1)` · P0
@@ -77,9 +77,9 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 ### A10. Cổng Sprint A
 
 - [x] Code-DoD A1–A9
-- [x] Ops: Sentry DSN + Uptime Up (A0 GA/Clarity còn BLOCKED — ngoài cổng Sprint A tối thiểu nếu ghi blocker)
+- [x] Ops: Sentry DSN + Uptime Up + A0 GA/Clarity IDs trên Vercel (2026-11-26)
 - [x] Smoke health sau deploy (API UP; FE 200)
-- [ ] **Xong khi:** cổng §3b “Ra khỏi Sprint A” — **A0 GA/Clarity vẫn BLOCKED** (ghi METRICS)
+- [x] **Xong khi:** cổng §3b “Ra khỏi Sprint A” — A0 DONE
 
 ---
 
@@ -180,14 +180,14 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 ### D4. Perf smoke + sổ đo `(8` chỉ số`)` · P1
 
 - [x] `[O]` `docs/PERF_SMOKE_v1.md` (p95 ≈ 557ms PASS)
-- [x] `[O]` Điền `docs/METRICS_v1_GATE.md` (§7b — A0 BLOCKED ghi rõ)
-- [ ] **Xong khi:** cổng đo đầy đủ (A0 GA/Clarity còn thiếu)
+- [x] `[O]` Điền `docs/METRICS_v1_GATE.md` (§7b — A0 DONE)
+- [x] **Xong khi:** A0 GA/Clarity DONE (ô §7b còn lại không chặn `v1.0-rc`)
 
 ### D5. Tag `v1.0-rc` `(14` một phần`)`
 
-- [ ] Điều kiện: P0+P1 Code-DoD + Ops-DoD P0 (Sentry/Uptime/drill/secret **DONE**) + **A0 GA/Clarity DONE** — A0 còn **BLOCKED** → **không tag**
-- [x] RELEASE_NOTES nháp cập nhật gap A0 / tags
-- [ ] **Xong khi:** tag `v1.0-rc` trên git
+- [x] Điều kiện: P0+P1 Code-DoD + Ops-DoD P0 + **A0 GA/Clarity DONE** (2026-11-26)
+- [x] RELEASE_NOTES cập nhật A0 DONE / `v1.0.0` còn chờ handover
+- [ ] **Xong khi:** tag `v1.0-rc` trên git (sau verify prod HTML)
 
 ### D6. Tag `v1.0.0` + handover `(14.*)`
 

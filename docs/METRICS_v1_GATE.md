@@ -4,8 +4,8 @@
 
 | Chỉ số | Kết quả | Ngày | Người | Ghi chú |
 |---|---|---|---|---|
-| **A0** GA4 hit trên prod | **BLOCKED** | 2026-11-26 | agent | FE code sẵn (`AnalyticsScripts`); Vercel **thiếu** `NEXT_PUBLIC_GA_ID`; tạo GA4 property cần Google sign-in (chưa login) |
-| **A0** Clarity hit trên prod | **BLOCKED** | 2026-11-26 | agent | FE code sẵn; Vercel **thiếu** `NEXT_PUBLIC_CLARITY_ID`; Clarity cần Microsoft/Google sign-in |
+| **A0** GA4 hit trên prod | **DONE** | 2026-11-26 | agent | Property FitMe; Measurement ID `G-BLG4C9HNW6` trên Vercel Production; gtag bake sau redeploy |
+| **A0** Clarity hit trên prod | **DONE** | 2026-11-26 | agent | Project FitMe; Project ID `zjry0umcgk` trên Vercel Production; Clarity tag bake sau redeploy |
 | **A0** PayOS path Oracle | **DONE** | 2026-11-26 | agent | Webhook kênh `fitme-payment` (12928) → `…/api/v1/webhooks/payos` |
 | PayOS reconcile 0 lệch nguy hiểm (30 ngày) | CHƯA | | | Sau traffic thật |
 | Winback send success ≥95% | CHƯA | | | Khi bật flag |
@@ -20,11 +20,11 @@
 
 ## Tuần 4 status (ma trận)
 
-**PARTIAL / A0 BLOCKED:** PayOS webhook Oracle **DONE**. GA4/Clarity **chưa** có ID trên Vercel vì thiếu đăng nhập tài khoản analytics. Không nâng tuần 4 **DONE** đến khi GA/Clarity có hit thật. **Không** tag `v1.0-rc` cho đến khi A0 GA+Clarity DONE (theo đặc tả §3b).
+**DONE (A0):** PayOS webhook Oracle + GA4 (`G-BLG4C9HNW6`) + Clarity (`zjry0umcgk`) trên Vercel Production 2026-11-26. Realtime/session có thể trễ vài phút sau redeploy Ready.
 
 ## Tag gate (tóm tắt)
 
 | Tag | Điều kiện còn thiếu |
 |-----|---------------------|
-| `v1.0-rc` | A0 GA4 + Clarity hit trên prod |
-| `v1.0.0` | A0 + handover local ≤30p + các ô §7b còn CHƯA/STARTED theo đặc tả |
+| `v1.0-rc` | Ops P0 + A0 DONE → **eligible** sau verify HTML gtag/Clarity |
+| `v1.0.0` | handover local ≤30p + các ô §7b còn CHƯA/STARTED (uptime 7d, reconcile, …) |

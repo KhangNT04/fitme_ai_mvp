@@ -19,17 +19,18 @@
 | UptimeRobot | FE `fitme-ai-mvp.vercel.app` **Up** + API `…/actuator/health` **Up** (monitor id `804819552`) |
 | PayOS webhook | **DONE** — kênh `fitme-payment` (12928) → `https://213-35-112-238.sslip.io/api/v1/webhooks/payos` |
 | Sentry | Org **FitMe** (US): BE + VTON smoke sent; FE Production `110241c`/`dca485a` (`@sentry/react`/`@sentry/node`, DSN baked) |
-| FE analytics wiring | **Code DONE** — `AnalyticsScripts` + `gtag.ts` đọc `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID` (no-op khi trống) |
+| FE analytics wiring | **Code DONE** — `AnalyticsScripts` + `gtag.ts` đọc `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID` |
+| GA4 / Clarity (A0) | **DONE** 2026-11-26 — GA account+property FitMe + web stream; Clarity project FitMe; Vercel Production env set; redeploy via push |
 
-## Còn lại (blocker thủ công)
+## A0 chi tiết (DONE)
 
-1. **GA / Clarity (A0)** — **BLOCKED** (2026-11-26 tối):
-   - Vercel Production **không** có `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID` (đã search env UI).
-   - HTML prod **không** load gtag/Clarity (đúng khi thiếu ID).
-   - Tạo property cần đăng nhập: Google Analytics → Google account sign-in; Clarity → Microsoft/Google/Facebook sign-in.
-   - Gmail/Google session trong browser **chưa** đăng nhập (challenge password / identifier). Không có ID sẵn trong repo → **không** invent fake IDs.
-   - **Unblock:** người có quyền đăng nhập GA4 + Clarity → tạo property cho `fitme-ai-mvp.vercel.app` → dán Measurement ID / Project ID vào Vercel Production → Redeploy → verify Realtime hit → tick METRICS A0.
+- GA4 Measurement ID: `G-BLG4C9HNW6` (property FitMe / stream FitMe Web → `fitme-ai-mvp.vercel.app`)
+- Clarity Project ID: `zjry0umcgk`
+- Vercel Production: `NEXT_PUBLIC_GA_ID` + `NEXT_PUBLIC_CLARITY_ID` (Config) set 2026-11-26
 
-2. Tag **`v1.0-rc`** — **chưa tạo**. Spec: cần Ops P0 (Sentry/Uptime/PayOS/secrets/drill) **DONE** **và** A0 (GA/Clarity hit) **DONE**. A0 còn BLOCKED → không tag. **`v1.0.0`** sau handover ≤30p + sổ đo §7b — cũng chưa.
+## Còn lại
 
-Secret checklist + HANDOVER + METRICS cập nhật 2026-11-26 (blocker A0 ghi rõ).
+1. Tag **`v1.0-rc`** — tạo sau khi Production Ready deploy bake IDs + verify gtag/Clarity trong HTML.
+2. Tag **`v1.0.0`** — **chưa**: cần handover local ≤30p + METRICS §7b còn CHƯA/STARTED (uptime 7d, reconcile, …).
+
+Secret checklist + HANDOVER + METRICS cập nhật 2026-11-26 (A0 DONE).

@@ -191,10 +191,10 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 ### D6. Tag `v1.0.0` + handover `(14.*)`
 
-- [ ] P2 xong (C2–C4); METRICS gate pass
+- [x] P2 Code-DoD (C2–C4); METRICS: handover + reconcile PASS; winback N/A; **còn** uptime/try-on 7d
 - [x] `[C]` `HANDOVER_v1.0.md` + RELEASE_NOTES (DRAFT — FINAL khi tag)
-- [ ] `[O]` Thử local theo HANDOVER ≤ 30 phút — ghi thời gian
-- [ ] Tag `v1.0.0` + GitHub Release
+- [x] `[O]` Thử local theo HANDOVER ≤ 30 phút — **PASS 2026-11-27, 0.82 phút** (ghi `METRICS_v1_GATE.md` / `HANDOVER_v1.0.md`)
+- [ ] Tag `v1.0.0` + GitHub Release — **chặn** bởi §7b uptime 7d + try-on (đủ cửa sổ ≈ 2026-12-03; 0 mẫu try-on hiện tại)
 - [ ] **Xong khi:** cổng §3b `v1.0.0`
 
 ---

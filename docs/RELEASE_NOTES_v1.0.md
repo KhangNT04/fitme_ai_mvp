@@ -52,9 +52,9 @@
 - SEC-ABU-02: đã thêm register IP limit (10/15p); captcha phép cộng vẫn yếu; INF-14 nếu scale.
 - INF-14: rate limit in-memory đơn instance.
 - **A0 GA/Clarity DONE** (2026-11-26): `G-BLG4C9HNW6` + Clarity `zjry0umcgk` trên Vercel Production.
-- METRICS: uptime chưa đủ 7 ngày; reconcile/try-on/winback/handover ≤30p còn CHƯA — **chặn `v1.0.0`**.
+- METRICS (2026-11-27): handover ≤30p **PASS** (0.82p); PayOS reconcile 30d **PASS** (0 lệch); winback **N/A** (flag off). Còn **chặn `v1.0.0`**: uptime 7d (STARTED, đủ ≈ 2026-12-03) + try-on ≥85% (0 mẫu / INSUFFICIENT).
 - Winback **off** by design (`FITME_WINBACK_ENABLED=false`).
-- Tags: **`v1.0-rc` pushed**; **`v1.0.0` chưa** (handover ≤30p + §7b).
+- Tags: **`v1.0-rc` pushed**; **`v1.0.0` chưa** (chỉ cửa sổ lịch §7b — không provisional).
 
 ---
 

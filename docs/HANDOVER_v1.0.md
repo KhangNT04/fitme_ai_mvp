@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT (ops P0 + A0)** — Sentry BE/FE/VTON + Uptime×2 + drill + secrets + PayOS + **GA4/Clarity** **2026-11-26**. Tag **`v1.0-rc` pushed**; `v1.0.0` **chưa** (handover ≤30p + METRICS §7b).
+> **Trạng thái:** **DRAFT (ops P0 + A0 + handover dry-run PASS)** — Sentry + Uptime×2 + drill + secrets + PayOS + GA4/Clarity + **local ≤30p (2026-11-27, 0.82p)** + PayOS reconcile 30d PASS. Tag **`v1.0-rc` pushed**; `v1.0.0` **chưa** — chỉ còn cửa sổ lịch §7b (uptime 7d + try-on mẫu). **FINAL** khi đủ §7b + tag.
 
 ---
 
@@ -98,7 +98,7 @@ Không commit file env thật; xoay secret: [`docs/SECRET_ROTATION_CHECKLIST.md`
 | **Sentry VTON** | `VTON_SENTRY_DSN` | Smoke event **sent** |
 | **UptimeRobot** | FE `fitme-ai-mvp.vercel.app` + `GET …/actuator/health` | Cả hai **Up** |
 | **PayOS** | Webhook `https://213-35-112-238.sslip.io/api/v1/webhooks/payos` (kênh 12928) | **DONE** |
-| **Billing lệch** | Admin → [`/admin/billing/reconcile`](/admin/billing/reconcile) | — |
+| **Billing lệch** | Admin → [`/admin/billing/reconcile`](/admin/billing/reconcile) | **PASS** 2026-11-27 — `days=30`, 0 đơn / 0 lệch nguy hiểm |
 
 ---
 
@@ -155,7 +155,7 @@ Mật khẩu: từ `FITME_SEED_PASSWORD` lúc seed (**không** lưu trong repo).
 - [x] Secret checklist: tick + ngày (presence 2026-11-26; Resend/FASHN optional trống)
 - [x] PayOS webhook → Oracle sslip.io (kênh 12928)
 - [x] A0: `NEXT_PUBLIC_GA_ID` (`G-BLG4C9HNW6`) + `NEXT_PUBLIC_CLARITY_ID` (`zjry0umcgk`) trên Vercel Production (2026-11-26)
-- [ ] UptimeRobot: FE + health Up **7 ngày** (đã Up từ 2026-11-26; chờ cửa sổ)
-- [ ] PayOS reconcile 30 ngày = 0 lệch nguy hiểm (sau traffic thật)
-- [ ] Local theo HANDOVER ≤ 30 phút (ghi thời gian) — cổng `v1.0.0`
-- [ ] `HANDOVER` đổi trạng thái **FINAL** + tag `v1.0.0`
+- [ ] UptimeRobot: FE + health Up **7 ngày** (Up + 100% ratio từ 2026-11-26; đủ cửa sổ ≈ **2026-12-03 ~21:35 +07**)
+- [x] PayOS reconcile 30 ngày = 0 lệch nguy hiểm — **PASS** 2026-11-27 (0 đơn trong cửa sổ)
+- [x] Local theo HANDOVER ≤ 30 phút — **PASS** 2026-11-27 **0.82 phút** (postgres/ai-vton docker + mvn + `npm run dev`; API UP + FE 200). Ghi chú: `docker compose up --build` cold FAIL (Next font/turbopack) — dùng path `LOCAL_AI_DEV` / native
+- [ ] `HANDOVER` đổi trạng thái **FINAL** + tag `v1.0.0` (chặn bởi uptime/try-on 7d)

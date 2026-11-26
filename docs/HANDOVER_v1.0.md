@@ -33,9 +33,9 @@ Chi tiết module: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) · API: [`docs/API_
 | Thành phần | URL |
 |------------|-----|
 | **Frontend (Vercel)** | `https://fitme-ai-mvp.vercel.app` |
-| **API public (Oracle + Caddy)** | `https://<FITME_API_DOMAIN>` — ví dụ sslip: `https://140-238-1-2.sslip.io` |
-| Health | `https://<FITME_API_DOMAIN>/actuator/health` |
-| Swagger (ops) | `https://<FITME_API_DOMAIN>/swagger-ui.html` |
+| **API public (Oracle + Caddy)** | `https://213-35-112-238.sslip.io` (IP có thể đổi khi stop/start VM — cập nhật sslip + Vercel) |
+| Health | `https://213-35-112-238.sslip.io/actuator/health` |
+| Swagger (ops) | `https://213-35-112-238.sslip.io/swagger-ui.html` |
 
 Vercel rewrite: `BACKEND_INTERNAL_URL` trỏ HTTPS API domain (xem deploy Vercel).
 

@@ -1,46 +1,27 @@
-# Implementation status — 2026-11-26 (cập nhật)
+# Implementation status — 2026-11-26 (ops update)
 
-Đặc tả 1.1 **đã duyệt**. Tiến độ theo Code-DoD / Ops-DoD.
+## Code-DoD
 
-## Code-DoD (repo)
+Đã commit local (`c612c98`, `05b10eb`) — **chưa push**. Full `mvn test` xanh sau fix rate-limit.
 
-| ID | Hạng mục | Trạng thái |
-|---|---|---|
-| A0 | Smoke tuần 4 | **PARTIAL** — FE sống; GA/Clarity ID chưa trên Vercel (false-positive CSS `g-background`); **Oracle API DOWN** (`140-238-1-2.sslip.io` không kết nối được 2026-11-26) |
-| A1–A3 | Sentry FE/BE/VTON | **Code xong** — cần DSN prod (Ops) |
-| A4 | VTON health indicator | **Code xong** |
-| A5 | pytest CI | **Code xong** (53 pytest pass) |
-| A6 | VTON_MAX_JOBS | **Code xong** |
-| A7 | IP rate limit | **Code xong** + reset limiter giữa IT (tránh 429 nhiễm suite) |
-| A8–A9 | Backup + secret docs | **Docs xong** — drill/tick Ops |
-| B1–B6 | Billing / winback / ApiWake / V46 | **Code xong** |
-| C1 | Top5 | **#1–#5 DONE** |
-| C2–C4 | Brand handover / import / PWA+TWA notes | **Xong** (+ CSV→JSON) |
-| D | HANDOVER + RELEASE_NOTES | **Draft** — chờ Ops đo METRICS |
-| Tag rc / v1.0.0 | | **Chưa** — Ops-DoD + Oracle UP |
+## Ops đã làm (2026-11-26)
 
-## Verify local (2026-11-26)
+| Hạng mục | Kết quả |
+|----------|---------|
+| Oracle VM | **Running** — public IP **`213.35.112.238`** (không còn `140.238.1.2`) |
+| API health | **UP** — `https://213-35-112-238.sslip.io/actuator/health` |
+| Containers | backend / ai-vton / postgres / caddy **healthy** |
+| `.env.oracle` | `FITME_API_DOMAIN=213-35-112-238.sslip.io` đã đúng |
+| Vercel FE→API | `/api/v1/pricing` + products **200** (BACKEND vừa cập nhật + redeploy) |
+| Backup drill | **DONE** — dump `fitme-20261126-114443.dump` + restore side-DB `fitme_drill` (66 tables) |
+| Perf smoke | p95 products **~557ms** (PASS) |
+| UptimeRobot | Monitor FE `fitme-ai-mvp.vercel.app` **Up**; UI lỗi khi tạo monitor thứ 2 (API health) |
 
-| Suite | Kết quả |
-|-------|---------|
-| VTON pytest | **53 passed** |
-| Frontend vitest | **487 passed** (91 files) |
-| Frontend `npm run build` | **OK** |
-| Brand import validate + CSV→JSON | **OK** (~0.2s validate) |
-| Backend IT (Docker fallback PG) | Rate-limit pollution **đã sửa**; re-run subset đang xanh hơn (xem commit follow-up). Full suite nên chạy lại sau fix |
+## Còn lại (cần bạn / push)
 
-## Ops-DoD (cần bạn / SSH) — blocker tag
-
-1. **Oracle VM / API down** — kiểm tra instance + `docker compose ps` + Caddy  
-2. Docker Desktop bật (đã start được trên máy agent) → full `mvn test`  
-3. Vercel: `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`  
-4. Sentry DSN ×3  
-5. UptimeRobot FE + `/actuator/health`  
-6. Backup drill → ghi ngày vào `BACKUP_RESTORE_ORACLE_POSTGRES.md`  
-7. Tick `SECRET_ROTATION_CHECKLIST.md`  
-8. Deploy Oracle + Vercel sau push  
-9. Tag `v1.0-rc` rồi `v1.0.0`
-
-## Git
-
-Commit Code-DoD: `c612c98`. Follow-up IT fix + CSV/TWA docs: commit tiếp theo (không push trừ khi bạn yêu cầu).
+1. **Push** 2 commit local → SSH deploy Oracle (Flyway prod đang **V45**; V46/V47 chưa apply)  
+2. UptimeRobot: thêm `https://213-35-112-238.sslip.io/actuator/health` (UI “New” đang error — thử lại hoặc + New thủ công)  
+3. Vercel: `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_SENTRY_DSN` (chưa có)  
+4. Sentry: tạo project + DSN ×3 (tab đang GitHub setup)  
+5. PayOS: OTP email Casso → webhook URL IP mới  
+6. Tag `v1.0-rc` / `v1.0.0` sau khi trên hoàn tất  

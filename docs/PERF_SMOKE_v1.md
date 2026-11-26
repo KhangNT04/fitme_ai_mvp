@@ -4,8 +4,8 @@
 
 | Endpoint | N | p50 | p95 | 5xx% | Ngày | Pass (§5.10) |
 |---|---|---|---|---|---|---|
-| `GET /api/v1/products?limitPerBrand=10` | — | — | — | — | 2026-11-26 | **BLOCKED** — Oracle API unreachable |
-| `GET /actuator/health` | — | — | — | — | 2026-11-26 | **BLOCKED** — connection refused / unable to connect |
+| `GET /api/v1/products?limitPerBrand=10` | 20 | 349ms | **557ms** | 0% | 2026-11-26 | **PASS** (`https://213-35-112-238.sslip.io`) |
+| `GET /actuator/health` | — | — | — | 0% | 2026-11-26 | **PASS** — `{"status":"UP"}` |
 
 **Cách đo (gợi ý):**
 

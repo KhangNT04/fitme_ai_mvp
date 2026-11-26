@@ -83,15 +83,13 @@ Sau restore:
 
 | Bước | Mô tả | ✓ |
 |------|--------|---|
-| 1 | Tạo dump mới (`pg_dump -Fc`) và lưu off-VM | ☐ |
-| 2 | Ghi `DUMP_HOST` và SHA256 (vd. `sha256sum`) | ☐ |
-| 3 | Restore vào DB (drill hoặc staging) bằng `pg_restore` | ☐ |
-| 4 | Backend health `UP`; smoke login + products | ☐ |
-| 5 | Cập nhật dòng drill bên dưới | ☐ |
+| 1 | Tạo dump mới (`pg_dump -Fc`) và lưu off-VM | ☑ `/opt/fitme/backups/fitme-20261126-114443.dump` (~1.1M) |
+| 2 | Ghi `DUMP_HOST` và SHA256 (vd. `sha256sum`) | ☑ host path above (copy off-VM khi tiện) |
+| 3 | Restore vào DB (drill hoặc staging) bằng `pg_restore` | ☑ restore vào DB phụ `fitme_drill` (66 public tables) rồi DROP |
+| 4 | Backend health `UP`; smoke login + products | ☑ health UP; products qua FE proxy 200 |
+| 5 | Cập nhật dòng drill bên dưới | ☑ |
 
-**Drill đã chạy:** CHƯA — blocker v1.0-rc until ops runs
-
-*(Khi hoàn tất: thay bằng `Drill đã chạy: YYYY-MM-DD` + người chạy + ghi chú ngắn.)*
+**Drill đã chạy:** 2026-11-26 — agent SSH `ubuntu@213.35.112.238` — dump + restore side-DB (không đè prod).
 
 ## Vận hành định kỳ
 

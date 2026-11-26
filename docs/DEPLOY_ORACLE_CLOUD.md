@@ -78,7 +78,7 @@ Script: update hệ thống, mở 80/443 trong iptables, cài Docker, clone repo
 ### 5.1. Domain
 
 - **Có domain riêng:** tạo bản ghi `A` `api` → IP VM (Cloudflare: để **DNS only** khi cấp SSL lần đầu). `FITME_API_DOMAIN=api.yourdomain.com`.
-- **Chưa có domain:** dùng [sslip.io](https://sslip.io) — không cần cấu hình gì: IP `140.238.1.2` → `FITME_API_DOMAIN=140-238-1-2.sslip.io`. Caddy vẫn xin được chứng chỉ Let's Encrypt.
+- **Chưa có domain:** dùng [sslip.io](https://sslip.io) — map theo **public IP hiện tại** của VM (vd. `213.35.112.238` → `FITME_API_DOMAIN=213-35-112-238.sslip.io`). **IP đổi khi stop/start** → cập nhật `.env.oracle` + Vercel `BACKEND_INTERNAL_URL` + webhook PayOS. Caddy xin Let's Encrypt theo domain.
 
 ### 5.2. `.env.oracle`
 
@@ -119,8 +119,8 @@ Script kiểm tra biến bắt buộc → `git pull` → build image ARM64 (lầ
 Kiểm tra từ máy bạn:
 
 ```powershell
-curl https://140-238-1-2.sslip.io/actuator/health
-curl https://140-238-1-2.sslip.io/api/v1/products
+curl https://213-35-112-238.sslip.io/actuator/health
+curl https://213-35-112-238.sslip.io/api/v1/products
 ```
 
 ## 7. Chuyển traffic thật (cutover)

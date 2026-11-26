@@ -23,7 +23,8 @@ def _init_sentry() -> None:
     import sentry_sdk
 
     environment = os.getenv("VTON_SENTRY_ENVIRONMENT", "").strip() or None
-    sentry_sdk.init(dsn=dsn, environment=environment, send_default_pii=False)
+    # sentry-sdk 3.x dropped send_default_pii; keep init kwargs minimal for prod image.
+    sentry_sdk.init(dsn=dsn, environment=environment)
 
 
 _init_sentry()

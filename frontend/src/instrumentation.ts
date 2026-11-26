@@ -3,6 +3,11 @@
  * No-op when NEXT_PUBLIC_SENTRY_DSN is unset (local dev / CI without Sentry).
  */
 export async function register() {
+  // Never load Node Sentry into the Edge/middleware graph.
+  if (process.env.NEXT_RUNTIME === "edge") {
+    return;
+  }
+
   const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
   if (!dsn) {
     return;

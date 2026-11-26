@@ -14,8 +14,8 @@ export function initSentryClient(): void {
   clientInitialized = true;
   const environment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT?.trim();
 
-  // Use @sentry/nextjs (declared dependency); @sentry/react is transitive only.
-  void import("@sentry/nextjs").then(({ init }) => {
+  // Browser SDK only — @sentry/nextjs pulls Node APIs into the Edge middleware graph.
+  void import("@sentry/react").then(({ init }) => {
     init({
       dsn,
       environment: environment || undefined,

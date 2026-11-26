@@ -54,7 +54,7 @@
 - **A0 GA/Clarity DONE** (2026-11-26): `G-BLG4C9HNW6` + Clarity `zjry0umcgk` trên Vercel Production.
 - METRICS: uptime chưa đủ 7 ngày; reconcile/try-on/winback/handover ≤30p còn CHƯA — **chặn `v1.0.0`**.
 - Winback **off** by design (`FITME_WINBACK_ENABLED=false`).
-- Tags: `v1.0-rc` sau verify prod; **`v1.0.0` chưa**.
+- Tags: **`v1.0-rc` pushed**; **`v1.0.0` chưa** (handover ≤30p + §7b).
 
 ---
 

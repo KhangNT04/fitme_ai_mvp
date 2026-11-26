@@ -187,7 +187,7 @@ Mỗi bước: `[C]` = Code-DoD · `[O]` = Ops-DoD.
 
 - [x] Điều kiện: P0+P1 Code-DoD + Ops-DoD P0 + **A0 GA/Clarity DONE** (2026-11-26)
 - [x] RELEASE_NOTES cập nhật A0 DONE / `v1.0.0` còn chờ handover
-- [ ] **Xong khi:** tag `v1.0-rc` trên git (sau verify prod HTML)
+- [x] **Xong khi:** tag `v1.0-rc` trên git (verify prod: gtag `G-BLG4C9HNW6` + Clarity `zjry0umcgk`)
 
 ### D6. Tag `v1.0.0` + handover `(14.*)`
 

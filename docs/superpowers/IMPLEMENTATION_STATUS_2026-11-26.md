@@ -30,7 +30,7 @@
 
 ## Còn lại
 
-1. Tag **`v1.0-rc`** — tạo sau khi Production Ready deploy bake IDs + verify gtag/Clarity trong HTML.
+1. Tag **`v1.0-rc`** — **DONE** (annotated, pushed) sau Ready deploy `15ecab7` + verify gtag/Clarity runtime.
 2. Tag **`v1.0.0`** — **chưa**: cần handover local ≤30p + METRICS §7b còn CHƯA/STARTED (uptime 7d, reconcile, …).
 
 Secret checklist + HANDOVER + METRICS cập nhật 2026-11-26 (A0 DONE).

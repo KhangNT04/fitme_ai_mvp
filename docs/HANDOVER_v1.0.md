@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT (ops P0 + A0)** — Sentry BE/FE/VTON + Uptime×2 + drill + secrets + PayOS + **GA4/Clarity IDs trên Vercel** **2026-11-26**. Tag `v1.0-rc` eligible sau verify prod scripts; `v1.0.0` **chưa** (handover ≤30p + METRICS §7b).
+> **Trạng thái:** **DRAFT (ops P0 + A0)** — Sentry BE/FE/VTON + Uptime×2 + drill + secrets + PayOS + **GA4/Clarity** **2026-11-26**. Tag **`v1.0-rc` pushed**; `v1.0.0` **chưa** (handover ≤30p + METRICS §7b).
 
 ---
 

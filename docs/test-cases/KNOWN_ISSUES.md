@@ -4,7 +4,7 @@
 
 Cập nhật: 07/10/2026. Danh sách gốc (05/10/2026) gồm 50 lỗi và 6 rủi ro cấu hình, mỗi lỗi ứng với các case có ghi chú 🐞 trong file module.
 **Cả 50 lỗi đã được sửa** qua 5 vòng. Mỗi vòng đi đúng chu trình: commit, CI xanh, deploy Render, kiểm tra lại trên prod.
-Còn mở 2 rủi ro hạ tầng (INF-14, JOB-05/06) và 3 lỗ hổng chi phí do thiếu rate limit (SEC-ABU-01, SEC-ABU-02, TRY-GEN-21), xem cuối trang.
+Còn mở 2 rủi ro hạ tầng (INF-14, JOB-05/06). Giới hạn theo IP (login/captcha/session/chat/thử mặc/đăng ký) đã có ở backend nhưng vẫn lưu in-memory — INF-14 chấp nhận được ở v1.0 (1 instance Oracle); cần Redis/DB nếu scale.
 Sau đó FitMe gỡ thương mại in-app (V27, `7ae8d1d`) và chuyển sang mô hình Brand Plus (V28–V32). Một số lỗi bên dưới thuộc phần đã gỡ; ảnh hưởng ghi ở mục [Sau khi gỡ thương mại](#sau-khi-gỡ-thương-mại-v27-và-chuyển-sang-brand-plus).
 
 **Mức độ:**
@@ -110,11 +110,11 @@ Sau đó FitMe gỡ thương mại in-app (V27, `7ae8d1d`) và chuyển sang mô
 | SEC-CFG-03 | `CORS_ORIGINS` không trim khoảng trắng | ✅ Đã sửa (`934b924`) · BE |
 | SEC-CFG-04 | Thiếu header bảo mật | ✅ Đã sửa (`934b924`): HSTS, `X-Content-Type-Options`, `frame-ancestors`, `Referrer-Policy` · PROD |
 | UI-05, UI-06 | Chưa có trang 404 / trang lỗi tiếng Việt | ✅ Đã sửa (`73e0fc9`) · PROD |
-| INF-14 | Captcha, bộ đếm sai mã, khoá đăng nhập, giới hạn chat lưu trong bộ nhớ, mất khi restart và không chia sẻ giữa nhiều instance | ⏳ Còn mở. Chấp nhận được khi chạy 1 instance Render; cần Redis / DB nếu scale |
+| INF-14 | Captcha, bộ đếm sai mã, khoá đăng nhập, giới hạn chat, **giới hạn IP** lưu trong bộ nhớ, mất khi restart và không chia sẻ giữa nhiều instance | ⏳ Chấp nhận v1.0 (1 Oracle backend). V1.1: Redis/DB hoặc Caddy edge limit |
 | JOB-05, JOB-06 | Render Free ngủ có thể làm lỡ tác vụ hẹn giờ | ⏳ Còn mở. Cần gói trả phí hoặc cron ngoài gọi đánh thức |
-| SEC-ABU-01 | Chat AI chỉ giới hạn 20 tin / giờ / session; mở session mới là vượt được, chi phí Gemini không có trần | ⏳ Còn mở. Test BE `P0StylistChatIntegrationTest` đang `@Disabled`, chờ quyết định mức giới hạn |
-| SEC-ABU-02 | Đăng ký không giới hạn theo IP; captcha phép cộng dễ giải tự động | ⏳ Còn mở. Test BE `P0SecurityIntegrationTest` đang `@Disabled` |
-| TRY-GEN-21 | Tạo thử mặc không giới hạn tần suất; mỗi tài khoản mới dùng được 5 Fitken thử cho FASHN | ⏳ Còn mở. Test BE `P0TryOnIntegrationTest` đang `@Disabled` |
+| SEC-ABU-01 | Chat AI: thêm 40 tin / giờ / IP (ngoài 20 tin / session). Vẫn in-memory (INF-14) | ✅ Đã giảm: test BE `P0StylistChatIntegrationTest#chatSpamAcrossFreshSessionsFromOneClient_isThrottled` |
+| SEC-ABU-02 | Đăng ký: 10 / IP / 15 phút (`REGISTER_IP_RATE_LIMITED`). Captcha phép cộng vẫn dễ giải; store in-memory (INF-14) | ✅ Đã giảm: `P0SecurityIntegrationTest#massRegistrationFromOneClient_isThrottled` |
+| TRY-GEN-21 | Thêm 20 lần generate / giờ / IP (ngoài Fitken / tài khoản). Vẫn in-memory (INF-14) | ✅ Đã giảm: test BE `P0TryOnIntegrationTest#aiTryOnGenerationFromManyFreshAccounts_isRateLimited` |
 
 ## Test BE cho P0 (`1352ea1`)
 
@@ -122,7 +122,7 @@ Sau đó FitMe gỡ thương mại in-app (V27, `7ae8d1d`) và chuyển sang mô
 Tất cả pass trên code lúc đó, không phát hiện lỗi sản phẩm mới. Ở V27 các test về đơn hàng, giỏ, địa chỉ, tranh món cuối bị xoá cùng tính năng; `P0BillingWebhookIntegrationTest` giữ phần webhook cho đơn gói (ký sai, báo thất bại, gửi 2 lần). Hai điểm chưa khớp hoàn toàn với kết quả mong đợi:
 
 - **BR-PRD-20:** thao tác lên sản phẩm của brand khác trả 400 thay vì 403. Không lộ hay sửa được dữ liệu; đổi mã lỗi là quyết định sản phẩm.
-- **CAT-DIS-06:** `GET /products` không phân trang, trả mọi sản phẩm khớp trong một lần. Chưa là vấn đề với danh mục hiện tại, cần phân trang khi danh mục lớn.
+- **CAT-DIS-06:** ✅ `GET /products?brandId=` trả `PageResult` (`page`/`pageSize`, mặc định 24). Discover không `brandId` vẫn flat list + `limitPerBrand`.
 
 ## Sau khi gỡ thương mại (V27) và chuyển sang Brand Plus
 

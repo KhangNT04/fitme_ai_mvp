@@ -3,6 +3,7 @@ package com.fitme.product.service;
 import com.fitme.brand.entity.Brand;
 import com.fitme.brand.repository.BrandRepository;
 import com.fitme.brandplus.service.BrandPlusService;
+import com.fitme.common.dto.PageResult;
 import com.fitme.common.enums.BrandStatus;
 import com.fitme.common.enums.ProductStatus;
 import com.fitme.common.exception.BusinessException;
@@ -46,12 +47,32 @@ public class ProductService {
     private final BrandPreferenceService brandPreferenceService;
 
     public List<ProductResponse> listPublicProducts(ProductFilter filter) {
-        Set<UUID> plusBrandIds = brandPlusService.activePlusBrandIds();
+        MatchedCatalog matched = matchPublicCatalog(filter);
+        return toPublicResponses(matched, matched.products());
+    }
+
+    /**
+     * Brand catalog pagination (CAT-DIS-06). Slice after filters; related data loaded only for the page.
+     * {@code page} is 0-based; {@code pageSize} capped at 50 (default callers should use 24).
+     */
+    public PageResult<ProductResponse> listPublicProductsPaged(ProductFilter filter, int page, int pageSize) {
+        MatchedCatalog matched = matchPublicCatalog(filter);
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(Math.max(1, pageSize), 50);
+        long total = matched.products().size();
+        int from = safePage * safeSize;
+        if (from >= matched.products().size()) {
+            return new PageResult<>(List.of(), safePage, safeSize, total);
+        }
+        List<Product> pageProducts = matched.products().subList(from, Math.min(from + safeSize, matched.products().size()));
+        return new PageResult<>(toPublicResponses(matched, pageProducts), safePage, safeSize, total);
+    }
+
+    private MatchedCatalog matchPublicCatalog(ProductFilter filter) {
         List<Product> active = productRepository.findByStatus(ProductStatus.ACTIVE);
         Map<UUID, Brand> brands = brandsOf(active);
         List<Product> listed = active.stream().filter(p -> isApproved(brands.get(p.getBrandId()))).toList();
 
-        // Apply attribute filters that need variants/tags before limiting, without loading images yet.
         List<Product> matched;
         if (needsVariantOrTagFilter(filter)) {
             Related forFilter = loadRelatedForFilter(listed, brands);
@@ -69,18 +90,30 @@ public class ProductService {
         }
 
         boolean preview = limitPerBrand != null && limitPerBrand > 0;
-        // Discover preview: images (+ gender tag) only. Full list still loads variants/charts.
-        Related related = preview ? loadRelatedForPreview(matched, brands) : loadRelated(matched, brands);
-        Map<UUID, Integer> totals = brandTotals;
-        return matched.stream()
+        return new MatchedCatalog(matched, brands, brandTotals, preview);
+    }
+
+    private List<ProductResponse> toPublicResponses(MatchedCatalog matched, List<Product> products) {
+        Set<UUID> plusBrandIds = brandPlusService.activePlusBrandIds();
+        Related related = matched.preview()
+                ? loadRelatedForPreview(products, matched.brands())
+                : loadRelated(products, matched.brands());
+        Map<UUID, Integer> totals = matched.brandTotals();
+        return products.stream()
                 .map(p -> toResponse(
                         p,
                         plusBrandIds.contains(p.getBrandId()),
                         related,
                         totals != null ? totals.get(p.getBrandId()) : null,
-                        preview))
+                        matched.preview()))
                 .toList();
     }
+
+    private record MatchedCatalog(
+            List<Product> products,
+            Map<UUID, Brand> brands,
+            Map<UUID, Integer> brandTotals,
+            boolean preview) {}
 
     public ProductResponse getPublicProduct(UUID id) {
         Product product = productRepository.findById(id)

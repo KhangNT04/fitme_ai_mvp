@@ -134,6 +134,12 @@ public class UserAccount {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "marketing_opt_out_at")
+    private Instant marketingOptOutAt;
+
+    @Column(name = "last_winback_email_at")
+    private Instant lastWinbackEmailAt;
+
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;

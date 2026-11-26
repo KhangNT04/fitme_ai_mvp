@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fitme.common.enums.WardrobeMode;
 import com.fitme.common.exception.BusinessException;
 import com.fitme.common.exception.NotFoundException;
+import com.fitme.common.ratelimit.IpRateLimiter;
 import com.fitme.common.security.RequestContext;
 import com.fitme.recommendation.dto.CreateRecommendationRequest;
 import com.fitme.recommendation.dto.RecommendationOptionsResponse;
@@ -78,6 +79,7 @@ public class StylistChatService {
     private final StylistConversationRepository conversationRepository;
     private final StylistMessageRepository messageRepository;
     private final ObjectMapper objectMapper;
+    private final IpRateLimiter ipRateLimiter;
 
     private final ConcurrentHashMap<String, RateWindow> rateWindows = new ConcurrentHashMap<>();
 
@@ -94,6 +96,7 @@ public class StylistChatService {
         }
 
         enforceRateLimit(userId, sessionId);
+        ipRateLimiter.check(IpRateLimiter.Bucket.STYLIST_CHAT_SEND);
 
         BodyProfile body = bodyProfileService.findProfileEntity()
                 .orElseThrow(() -> new BusinessException("Vui lòng cập nhật body profile trước"));

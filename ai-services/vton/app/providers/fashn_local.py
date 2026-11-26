@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 
+from app.job_limits import prepare_job_slot
 from app.providers.base import VtonJobResult
 from app.providers.mock import MockVtonProvider
 
@@ -16,6 +18,7 @@ class FashnLocalProvider:
         self._pipeline = None
         self._fallback = MockVtonProvider(delay_seconds=1.0)
         self._jobs: dict[str, dict] = {}
+        self._lock = threading.Lock()
         self._try_load_pipeline()
 
     def _try_load_pipeline(self) -> None:
@@ -41,14 +44,18 @@ class FashnLocalProvider:
             return self._fallback.submit(
                 job_id, person_image_url, garment_image_url, category, garment_description
             )
-        self._jobs[job_id] = {
-            "person": person_image_url,
-            "garment": garment_image_url,
-            "category": category,
-            "done": False,
-            "output_url": None,
-            "error": None,
-        }
+        with self._lock:
+            busy = prepare_job_slot(self._jobs, job_id)
+            if busy is not None:
+                return busy
+            self._jobs[job_id] = {
+                "person": person_image_url,
+                "garment": garment_image_url,
+                "category": category,
+                "done": False,
+                "output_url": None,
+                "error": None,
+            }
         try:
             output_url = self._pipeline.run(
                 person_image=person_image_url,

@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/KhangNT04/fitme_ai_mvp/actions/workflows/ci.yml/badge.svg)](https://github.com/KhangNT04/fitme_ai_mvp/actions/workflows/ci.yml)
 
+> **Lưu ý sản phẩm (V27):** FitMe **không còn** giỏ hàng, checkout, đơn hàng in-app hay đối soát seller trên web. Người dùng mua tại website/cửa hàng brand qua link **Mua tại cửa hàng gốc**; FitMe thu phí brand qua **Brand Plus** và bán **FitMe Premium**. Các mục giỏ hàng / vận đơn trong README phía dưới là di sản tài liệu cũ — xem [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) và [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md).
+
 Web app thời trang cá nhân hóa bằng AI dành cho Gen Z — tư vấn phối đồ, thử đồ AI với Fitken, gói FitMe Pro (49.000đ/tháng), nhận thưởng, thư viện ảnh outfit và mua sắm trực tiếp trong ứng dụng (giỏ hàng, thanh toán PayOS/COD, đối soát seller, vận đơn). Hỗ trợ song song kênh bán ngoài (Shopee/TikTok/website brand).
 
 ## Kiến trúc

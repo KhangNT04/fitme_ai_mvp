@@ -3,17 +3,23 @@ package com.fitme.billing.payos;
 import com.fitme.common.config.FitMeProperties;
 import com.fitme.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import vn.payos.PayOS;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest;
 import vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse;
+import vn.payos.model.v2.paymentRequests.PaymentLink;
 import vn.payos.model.v2.paymentRequests.PaymentLinkItem;
+import vn.payos.model.v2.paymentRequests.PaymentLinkStatus;
 import vn.payos.model.webhooks.WebhookData;
+
+import java.util.Optional;
 
 @Component
 @ConditionalOnProperty(name = "fitme.payos.mock", havingValue = "false")
 @RequiredArgsConstructor
+@Slf4j
 public class LivePayOsClient implements PayOsClient {
 
     private final FitMeProperties fitMeProperties;
@@ -42,6 +48,22 @@ public class LivePayOsClient implements PayOsClient {
                     .build();
         } catch (Exception e) {
             throw new BusinessException("Không thể tạo link thanh toán PayOS: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Optional<PayOsPaymentStatus> getPaymentByOrderCode(long orderCode) {
+        try {
+            PaymentLink link = client().paymentRequests().get(orderCode);
+            PaymentLinkStatus status = link.getStatus();
+            boolean paid = status == PaymentLinkStatus.PAID;
+            return Optional.of(new PayOsPaymentStatus(
+                    status == null ? null : status.name(),
+                    link.getAmount(),
+                    paid));
+        } catch (Exception e) {
+            log.debug("PayOS get payment {} failed: {}", orderCode, e.getMessage());
+            return Optional.empty();
         }
     }
 

@@ -157,6 +157,8 @@ Tài khoản brand được tạo (đã xác thực email) khi backend khởi đ
 2. Bấm **Đăng nhập**, nhập email thật của brand và/hoặc mật khẩu mới (tối thiểu 8 ký tự), lưu.
 3. Gửi thông tin cho brand qua kênh riêng; brand đăng nhập tại `{BASE_URL}/brand/login` và nên đổi mật khẩu ngay.
 
+Checklist ops đầy đủ: [BRAND_HANDOVER.md](BRAND_HANDOVER.md). Import catalog trước bàn giao: [scripts/brand-import/README.md](../scripts/brand-import/README.md).
+
 Khởi động lại backend không bao giờ đổi lại mật khẩu hay email đã bàn giao. Brand đổi hồ sơ, logo hoặc sửa sản phẩm thì dữ liệu catalog gốc không ghi đè lên nữa. Ảnh sản phẩm và logo của catalog được sao chép về kho media FitMe (Cloudflare R2 trên prod) ngay sau khi khởi động, không dẫn link trực tiếp tới CDN Shopee.
 
 ### 1.7 Sử dụng trên điện thoại (mobile)
@@ -182,6 +184,16 @@ Trên màn hình **nhỏ hơn tablet** (< 768px), app người dùng có giao di
 **Khi bottom nav ẩn:** đang đăng nhập/đăng ký, wizard tư vấn AI (body/style/occasion…), form thử mặc chi tiết, trang redirect — để tập trung hoàn thành luồng.
 
 **Brand / Admin portal:** vẫn dùng giao diện desktop; khuyến nghị mở trên máy tính hoặc tablet ngang.
+
+### 1.8 Cài như app (PWA)
+
+Trên **Chrome / Edge (Android)** hoặc **Safari (iOS 16.4+)**:
+
+1. Mở `{BASE_URL}` bằng HTTPS (bản deploy production).
+2. **Android:** menu trình duyệt → **Cài đặt ứng dụng** / **Thêm vào màn hình chính**.
+3. **iOS:** nút **Chia sẻ** → **Thêm vào Màn hình chính**.
+
+App cài đặt mở ở chế độ toàn màn hình; dữ liệu API vẫn lấy từ mạng (không cache API offline). Icon dùng favicon FitMe AI. Trên môi trường `localhost`/dev thường không đăng ký service worker.
 
 ---
 

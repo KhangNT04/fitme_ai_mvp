@@ -3,6 +3,8 @@ import { formatUserErrorMessage } from "@/lib/user-error-message";
 import { isJwtExpired } from "@/lib/jwt-expiry";
 import { emitAuthClear, emitAuthDropAccess, emitAuthSessionExpired, emitAuthTokensRefreshed } from "@/lib/auth-events";
 import { API_URL, SESSION_STORAGE_KEY, AUTH_TOKEN_KEY, AUTH_REFRESH_KEY } from "@/utils/constants";
+import { emitBootstrapRecovered, emitBootstrapTransient } from "@/lib/api-bootstrap-events";
+import { isTransientBootstrapError } from "@/lib/api-transient-error";
 
 export interface ApiError {
   message: string;
@@ -35,6 +37,23 @@ const apiClient = axios.create({
 });
 
 let refreshPromise: Promise<string | null> | null = null;
+
+/** First minutes after load: surface 502/503/timeout on the bootstrap wake overlay. */
+const BOOTSTRAP_WINDOW_MS = 3 * 60 * 1000;
+const bootstrapStartedAt =
+  typeof performance !== "undefined" ? performance.timeOrigin + performance.now() : Date.now();
+
+function inBootstrapWindow(): boolean {
+  const now = typeof performance !== "undefined" ? performance.timeOrigin + performance.now() : Date.now();
+  return now - bootstrapStartedAt < BOOTSTRAP_WINDOW_MS;
+}
+
+function notifyBootstrapOutcome(error: unknown): void {
+  if (typeof window === "undefined" || !inBootstrapWindow()) return;
+  if (isTransientBootstrapError(error)) {
+    emitBootstrapTransient();
+  }
+}
 
 function clearAuthTokens(): void {
   if (typeof window === "undefined") return;
@@ -152,8 +171,14 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (inBootstrapWindow()) {
+      emitBootstrapRecovered();
+    }
+    return response;
+  },
   async (error: AxiosError<ApiResponse<unknown>>) => {
+    notifyBootstrapOutcome(error);
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
     if (shouldAttemptTokenRefresh(error, originalRequest)) {
       originalRequest._retry = true;

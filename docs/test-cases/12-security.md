@@ -14,7 +14,7 @@ SEC-CFG-12 (token webhook vận chuyển) đã xoá vì thương mại in-app v�
 | Quyền lợi theo gói | Kiểm tra ở backend, không chỉ ẩn UI: tủ đồ và lưu brand yêu thích trả 403 `PREMIUM_REQUIRED` cho Free / khách; chi tiết khách quan tâm và "Đã bán" trả 403 `PLUS_REQUIRED` (danh sách chỉ trả số liệu tổng) cho brand không Plus. Giá thanh toán gói do server tính, body chỉ nhận `voucherId` |
 | Chưa đăng nhập | Không có entry point riêng → API cần đăng nhập trả **403 rỗng** thay vì 401; FE chỉ tự refresh khi gặp 401 |
 | JWT | HMAC (HS512 với secret mặc định 64 byte); secret mặc định dev nằm trong code — prod phải ghi đè |
-| Rate limit | **Không có** rate limit chung. Chỉ có: chat 20 / giờ, cooldown email 60 giây, captcha, honeypot |
+| Rate limit | **Có giới hạn theo IP** (in-memory, 1 instance): login/MFA 30/15p, captcha 20/15p, session ẩn danh 60/15p, chat 40/giờ, try-on generate 20/giờ, **đăng ký 10/15p** — cộng thêm chat 20/giờ/session, cooldown email 60s, captcha/honeypot. Xem INF-14 nếu scale nhiều instance |
 | CORS | Từ `CORS_ORIGINS` (tách dấu phẩy, không trim); cho phép credentials |
 | Header bảo mật | Chỉ mặc định của Spring Security; Next.js không thêm header (không có CSP) |
 | Upload | Chỉ kiểm tra content-type do client gửi; không kiểm tra magic bytes; không cho SVG; ≤ 5 MB |

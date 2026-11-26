@@ -4,6 +4,7 @@ import threading
 import time
 import uuid
 
+from app.job_limits import prepare_job_slot
 from app.providers.base import VtonJobResult
 
 _MOCK_OUTPUT = (
@@ -29,6 +30,9 @@ class MockVtonProvider:
         garment_description: str | None = None,
     ) -> VtonJobResult:
         with self._lock:
+            busy = prepare_job_slot(self._jobs, job_id)
+            if busy is not None:
+                return busy
             self._jobs[job_id] = {
                 "started_at": time.monotonic(),
                 "done": False,

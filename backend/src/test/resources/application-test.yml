@@ -46,6 +46,9 @@ fitme:
     stylist-mode: rule
     vton-wake-retry-seconds: 0
 
+sentry:
+  dsn:
+
 logging:
   level:
     com.fitme: WARN

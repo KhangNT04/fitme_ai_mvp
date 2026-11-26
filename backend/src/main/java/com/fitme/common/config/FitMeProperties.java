@@ -19,6 +19,36 @@ public class FitMeProperties {
     private Auth auth = new Auth();
     private Fitken fitken = new Fitken();
     private Community community = new Community();
+    private RateLimit rateLimit = new RateLimit();
+    private Winback winback = new Winback();
+
+    @Data
+    public static class Winback {
+        /** When false (default), the daily winback job is a no-op. */
+        private boolean enabled = false;
+    }
+
+    @Data
+    public static class RateLimit {
+        /**
+         * When true, the first {@code X-Forwarded-For} hop is the client IP (set on production behind Caddy).
+         * When false, only {@code remoteAddr} is used so clients cannot spoof their IP in dev/direct access.
+         */
+        private boolean trustForwardedFor = false;
+        private int loginMfaMax = 30;
+        private long loginMfaWindowSeconds = 15 * 60;
+        private int captchaMax = 20;
+        private long captchaWindowSeconds = 15 * 60;
+        private int anonymousSessionMax = 60;
+        private long anonymousSessionWindowSeconds = 15 * 60;
+        private int stylistChatSendMax = 40;
+        private long stylistChatSendWindowSeconds = 3600;
+        private int tryOnGenerateMax = 20;
+        private long tryOnGenerateWindowSeconds = 3600;
+        /** Max successful/attempted registrations per IP per window (SEC-ABU-02). */
+        private int registerMax = 10;
+        private long registerWindowSeconds = 15 * 60;
+    }
 
     @Data
     public static class Community {

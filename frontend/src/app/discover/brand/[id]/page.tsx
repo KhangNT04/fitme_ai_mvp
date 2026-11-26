@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { productApi } from "@/services/product-api";
 import { publicBrandApi } from "@/services/brand-api";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -20,9 +20,15 @@ import { PageShell } from "@/components/layout/PageShell";
 import { CollapsingPageHeader } from "@/components/layout/CollapsingPageHeader";
 import { PRODUCT_CATEGORIES } from "@/utils/constants";
 import { catalogProductGridClass, consumerPageShellClass } from "@/lib/design-tokens";
-import { categoryFilterLabel, filterProductsByCategory } from "@/lib/product-category";
+import { categoryFilterLabel } from "@/lib/product-category";
 
 const ALL_CATEGORIES = "all";
+const PAGE_SIZE = 24;
+
+function nextProductPage(last: { page: number; pageSize: number; total: number; items: unknown[] }): number | undefined {
+  const loaded = (last.page + 1) * last.pageSize;
+  return last.items.length > 0 && loaded < last.total ? last.page + 1 : undefined;
+}
 
 export default function DiscoverBrandPage() {
   const params = useParams<{ id: string }>();
@@ -44,26 +50,37 @@ export default function DiscoverBrandPage() {
     enabled: !!brandId,
   });
 
-  const { data: rawData, isLoading: productsLoading, isFetching: productsFetching, error: productsError, refetch: refetchProducts } =
-    useQuery({
-      queryKey: ["products", "brand", brandId, debouncedSearch, aiOnly],
-      queryFn: () =>
-        productApi.list({
-          brandId,
-          search: debouncedSearch || undefined,
-          aiTryOnEligible: aiOnly || undefined,
-        }),
-      enabled: !!brandId,
-      placeholderData: keepPreviousData,
-      staleTime: 60_000,
-    });
+  const {
+    data: productsPages,
+    isLoading: productsLoading,
+    isFetching: productsFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    error: productsError,
+    refetch: refetchProducts,
+  } = useInfiniteQuery({
+    queryKey: ["products", "brand", brandId, debouncedSearch, category, aiOnly],
+    queryFn: ({ pageParam }) =>
+      productApi.list({
+        brandId,
+        search: debouncedSearch || undefined,
+        category: category === ALL_CATEGORIES ? undefined : category,
+        aiTryOnEligible: aiOnly || undefined,
+        page: pageParam,
+        pageSize: PAGE_SIZE,
+      }),
+    initialPageParam: 0,
+    getNextPageParam: nextProductPage,
+    enabled: !!brandId,
+    staleTime: 60_000,
+  });
 
-  const data = useMemo(() => {
-    if (!rawData) return rawData;
-    const items = filterProductsByCategory(rawData.items, category, ALL_CATEGORIES);
-    if (items.length === rawData.items.length) return rawData;
-    return { ...rawData, items, total: items.length };
-  }, [rawData, category]);
+  const items = useMemo(
+    () => productsPages?.pages.flatMap((page) => page.items) ?? [],
+    [productsPages],
+  );
+  const total = productsPages?.pages[productsPages.pages.length - 1]?.total ?? items.length;
 
   const isLoading = brandLoading || productsLoading;
   const error = brandError || productsError;
@@ -74,6 +91,7 @@ export default function DiscoverBrandPage() {
 
   const hasActiveFilters = category !== ALL_CATEGORIES || aiOnly || search.trim().length > 0;
   const brandName = brand?.name ?? "Thương hiệu";
+  const hasData = !!productsPages;
 
   const clearFilters = () => {
     setSearch("");
@@ -85,7 +103,7 @@ export default function DiscoverBrandPage() {
     <PageShell width="full" className={consumerPageShellClass}>
       <CollapsingPageHeader
         title={brandName}
-        subtitle={data ? `${data.items.length} sản phẩm` : "Đang tải..."}
+        subtitle={hasData ? `${total} sản phẩm` : "Đang tải..."}
         backHref="/discover"
         backLabel="Khám phá"
         trailing={
@@ -162,32 +180,47 @@ export default function DiscoverBrandPage() {
       )}
 
       <div>
-        {isLoading && !data && <LoadingSkeleton />}
-        {error && !data && <ErrorState onRetry={() => refetch()} />}
-        {data && data.items.length === 0 && (
+        {isLoading && !hasData && <LoadingSkeleton />}
+        {error && !hasData && <ErrorState onRetry={() => refetch()} />}
+        {hasData && items.length === 0 && (
           <EmptyState
             title="Không tìm thấy sản phẩm"
             description="Thương hiệu này chưa có sản phẩm phù hợp bộ lọc hiện tại."
           />
         )}
-        {data && data.items.length > 0 && (
-          <div
-            className={
-              productsFetching && !productsLoading
-                ? `${catalogProductGridClass} opacity-70 transition-opacity duration-200`
-                : catalogProductGridClass
-            }
-          >
-            {data.items.map((p, index) => (
-              <ProductCard
-                key={p.id}
-                product={p}
-                size="catalog"
-                imagePriority={index < 8}
-                imageEager={index < 8}
-              />
-            ))}
-          </div>
+        {items.length > 0 && (
+          <>
+            <div
+              className={
+                productsFetching && !productsLoading && !isFetchingNextPage
+                  ? `${catalogProductGridClass} opacity-70 transition-opacity duration-200`
+                  : catalogProductGridClass
+              }
+            >
+              {items.map((p, index) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  size="catalog"
+                  imagePriority={index < 8}
+                  imageEager={index < 8}
+                />
+              ))}
+            </div>
+            {hasNextPage && (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="rounded-full"
+                  disabled={isFetchingNextPage}
+                  onClick={() => void fetchNextPage()}
+                >
+                  {isFetchingNextPage ? "Đang tải..." : "Tải thêm"}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </PageShell>

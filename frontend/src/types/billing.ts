@@ -4,6 +4,24 @@ export type PlanAudience = "CONSUMER" | "BRAND";
 
 export type BillingOrderStatus = "PENDING" | "PAID" | "FAILED" | "CANCELLED" | "EXPIRED";
 
+export type BillingReconcileMatchKind =
+  | "MATCH"
+  | "DB_PAID_PAYOS_UNPAID"
+  | "PAYOS_PAID_DB_NOT_ACTIVATED"
+  | "AMOUNT_MISMATCH"
+  | "PAYOS_UNAVAILABLE";
+
+export type BillingReconcileOrderType = "CONSUMER" | "BRAND";
+
+export interface BillingReconcileRow {
+  orderType: BillingReconcileOrderType;
+  orderId: string;
+  payosOrderCode: number;
+  dbStatus: BillingOrderStatus;
+  payosStatus: string | null;
+  matchKind: BillingReconcileMatchKind;
+}
+
 export type BrandSubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";
 
 export interface BillingPlan {

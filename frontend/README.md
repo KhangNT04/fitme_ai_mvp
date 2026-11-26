@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Optional Sentry
+
+Set `NEXT_PUBLIC_SENTRY_DSN` (and optionally `NEXT_PUBLIC_SENTRY_ENVIRONMENT`) to enable client (`@sentry/react`) and server (`@sentry/node` via `src/instrumentation.ts`) error reporting. Leave unset for local dev and CI — the app and `npm run build` work without Sentry. See `frontend/.env.local.example`.
+
 ## Getting Started
 
 First, run the development server:

@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/sessions/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers("/api/v1/email/unsubscribe", "/api/v1/email/unsubscribe/**").permitAll()
                         .requestMatchers("/api/v1/test/**").permitAll()
                         .requestMatchers("/api/v1/brand/applications/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()

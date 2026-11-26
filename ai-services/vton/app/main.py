@@ -16,6 +16,18 @@ from app.providers.mock import new_job_id
 from app.sequence import SequenceGarment, sequence_runner
 from app.url_safety import UnsafeUrlError, check_url
 
+def _init_sentry() -> None:
+    dsn = os.getenv("VTON_SENTRY_DSN", "").strip()
+    if not dsn:
+        return
+    import sentry_sdk
+
+    environment = os.getenv("VTON_SENTRY_ENVIRONMENT", "").strip() or None
+    sentry_sdk.init(dsn=dsn, environment=environment, send_default_pii=False)
+
+
+_init_sentry()
+
 AI_MODE = os.getenv("AI_MODE", "mock")
 _HF_FALLBACK_COMPOSITE = os.getenv("HF_FALLBACK_COMPOSITE", "true").strip().lower() in {
     "1",
@@ -203,7 +215,14 @@ def submit_try_on(body: TryOnRequest) -> TryOnJobResponse:
 
     # Multiple garments: chain single-garment calls sequentially (top → bottom
     # → ...), feeding each step's output back in as the next person photo.
-    sequence_runner.submit(job_id, body.person_image_url, normalized_garments)
+    seq_busy = sequence_runner.submit(job_id, body.person_image_url, normalized_garments)
+    if seq_busy is not None:
+        return TryOnJobResponse(
+            job_id=job_id,
+            status="failed",
+            error_code=seq_busy.error_code,
+            error_message=seq_busy.error_message,
+        )
     return TryOnJobResponse(job_id=job_id, status="processing")
 
 

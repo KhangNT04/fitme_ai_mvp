@@ -1,0 +1,158 @@
+# FitMe v1.0 — Handover (vận hành & kiến trúc)
+
+> **Trạng thái:** **DRAFT** — hoàn thiện sau khi ops xong Sentry DSN, UptimeRobot, drill backup, tick secret checklist, và đo `METRICS_v1_GATE.md`.
+
+---
+
+## Kiến trúc (1 trang)
+
+```
+Browser / PWA
+    → Vercel (Next.js App Router, rewrite /api/v1 → backend)
+    → Oracle Cloud VM (Singapore, ARM)
+         Caddy :443
+            → Spring Boot :8080 (API, PayOS, jobs)
+            → ai-vton :8001 (HF / Replicate / composite)
+            → PostgreSQL :5432 (container, prod primary)
+    → Cloudflare R2 (ảnh upload, catalog media)
+    → PayOS (Premium + Brand Plus webhooks)
+    → Email: Resend hoặc mail-relay (tuỳ env)
+```
+
+- **Frontend:** React 18+, TypeScript, TanStack Query, Zustand — xem `docs/ARCHITECTURE.md`.
+- **Backend:** Java 21, Spring Boot 3.3, Flyway, JWT (+ TOTP admin prod).
+- **AI:** Gemini stylist; try-on qua `ai-vton` nội bộ Docker.
+- **Commerce:** Không bán in-app (V27); mua ngoài qua `purchaseUrl` + Brand Plus.
+
+Chi tiết module: [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) · API: [`docs/API_CONTRACT.md`](API_CONTRACT.md).
+
+---
+
+## URL production (mặc định v1.0)
+
+| Thành phần | URL |
+|------------|-----|
+| **Frontend (Vercel)** | `https://fitme-ai-mvp.vercel.app` |
+| **API public (Oracle + Caddy)** | `https://<FITME_API_DOMAIN>` — ví dụ sslip: `https://140-238-1-2.sslip.io` |
+| Health | `https://<FITME_API_DOMAIN>/actuator/health` |
+| Swagger (ops) | `https://<FITME_API_DOMAIN>/swagger-ui.html` |
+
+Vercel rewrite: `BACKEND_INTERNAL_URL` trỏ HTTPS API domain (xem deploy Vercel).
+
+---
+
+## Biến môi trường — **chỉ tên** (giá trị trên VM / Vercel)
+
+### Oracle VM — file `/.env.oracle` (template: `deploy/oracle/.env.oracle.example`)
+
+| Nhóm | Tên biến |
+|------|----------|
+| Domain | `FITME_API_DOMAIN`, `FITME_PUBLIC_BASE_URL` |
+| DB | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` |
+| Auth | `JWT_SECRET`, `FITME_ADMIN_MFA_REQUIRED`, `FITME_RATE_LIMIT_TRUST_FORWARDED_FOR` |
+| CORS / FE | `CORS_ORIGINS`, `FITME_FRONTEND_BASE_URL` |
+| Seed | `FITME_SEED_ENABLED`, `FITME_SEED_PASSWORD`, `FITME_SEED_FASHION_REFRESH` |
+| R2 | `FITME_STORAGE_MODE`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PUBLIC_BASE_URL` |
+| AI stylist | `FITME_AI_STYLIST_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS` |
+| PayOS | `PAYOS_MOCK`, `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY`, `PAYOS_SUBSCRIPTION_RETURN_URL`, `PAYOS_SUBSCRIPTION_CANCEL_URL` |
+| Try-on | `FITME_AI_MODE`, `AI_VTON_URL`, `AI_VTON_INTERNAL_TOKEN`, `VTON_INTERNAL_TOKEN`, `AI_MODE`, `HF_TOKEN`, `HF_SPACE`, `VTON_PROVIDER_CHAIN`, `VTON_MAX_JOBS`, `VTON_SENTRY_DSN`, `VTON_SENTRY_ENVIRONMENT` |
+| Email | `RESEND_API_KEY`, `SMTP_FROM`, `MAIL_RELAY_URL`, `MAIL_RELAY_SECRET` |
+| Sentry BE | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` |
+| Retention | `FITME_WINBACK_ENABLED` (mặc định **false**) |
+| Community | `FITME_COMMUNITY_POST_DAILY_LIMIT`, `FITME_COMMUNITY_SHARE_BASE_URL`, `FITME_COMMUNITY_SHARE_BASE_URL_HOST` |
+
+### Vercel (frontend)
+
+| Tên biến |
+|----------|
+| `NEXT_PUBLIC_API_URL` |
+| `BACKEND_INTERNAL_URL` |
+| `JWT_SECRET` (khớp backend — middleware cookie portal) |
+| `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT` |
+| `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID` (analytics — A0) |
+| `NEXT_PUBLIC_DEMO_DATA` (chỉ bản demo; prod để trống/false) |
+
+Không commit file env thật; xoay secret: [`docs/SECRET_ROTATION_CHECKLIST.md`](SECRET_ROTATION_CHECKLIST.md).
+
+---
+
+## Deploy & backup
+
+| Việc | Tài liệu / script |
+|------|-------------------|
+| Deploy / cập nhật Oracle | [`docs/DEPLOY_ORACLE_CLOUD.md`](DEPLOY_ORACLE_CLOUD.md) · VM: `/opt/fitme/deploy/oracle/scripts/deploy-oracle.sh` |
+| Bootstrap VM lần đầu | `deploy/oracle/scripts/setup-server.sh` |
+| Backup / restore Postgres VM | [`docs/BACKUP_RESTORE_ORACLE_POSTGRES.md`](BACKUP_RESTORE_ORACLE_POSTGRES.md) |
+| Chi phí / budget | [`docs/ORACLE_COST_BUDGET.md`](ORACLE_COST_BUDGET.md) |
+
+**Drill backup:** ghi ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md` khi ops chạy xong (blocker `v1.0-rc`).
+
+---
+
+## Giám sát (Sentry + Uptime)
+
+| Kênh | Cấu hình |
+|------|----------|
+| **Sentry BE** | `SENTRY_DSN` trên `.env.oracle` — optional, empty = tắt |
+| **Sentry FE** | `NEXT_PUBLIC_SENTRY_DSN` trên Vercel |
+| **Sentry VTON** | `VTON_SENTRY_DSN` |
+| **UptimeRobot** | Ping 5 phút: FE URL Vercel + `GET …/actuator/health` (xem `DEPLOY_ORACLE_CLOUD.md`) |
+| **PayOS** | Webhook trỏ `https://<FITME_API_DOMAIN>/api/v1/...` — xác nhận trong PayOS dashboard |
+| **Billing lệch** | Admin → [`/admin/billing/reconcile`](/admin/billing/reconcile) |
+
+---
+
+## MFA (admin)
+
+- Production profile: **TOTP bắt buộc** cho admin khi `FITME_ADMIN_MFA_REQUIRED=true` (mặc định prod).
+- Đăng nhập: `/admin/login` — bước 2 mã TOTP sau mật khẩu.
+- Break-glass: chỉ tắt MFA tạm bằng env (ghi nhận trong ticket); không để `false` lâu dài trên public prod.
+
+Consumer/brand có API 2FA (`TwoFactorCard` trên profile) — admin là bắt buộc ops.
+
+---
+
+## Tài khoản demo (không ghi mật khẩu)
+
+| Email | Vai trò |
+|-------|---------|
+| `admin@fitme.ai` | Admin |
+| `user@fitme.ai` | User |
+| `premium@fitme.ai` | User Premium (nếu seed) |
+| `brand@fitme.ai` | Brand chưa có shop (onboarding) |
+| `teelab@`, `dirtycoins@`, … `@fitme.ai` | Brand owner catalog thật |
+
+Mật khẩu: từ `FITME_SEED_PASSWORD` lúc seed (**không** lưu trong repo). Brand thật: mật khẩu ngẫu nhiên — bàn giao qua **Admin → Tài khoản**. Chi tiết: [`README.md`](../README.md) · demo world 155 account: [`DEMO_WORLD_DATA.md`](DEMO_WORLD_DATA.md).
+
+---
+
+## PWA
+
+- Manifest: `/manifest.webmanifest` · SW: `frontend/public/sw.js`.
+- Cài app: Chrome/Edge Android hoặc Safari iOS → “Thêm vào màn hình chính” — [`USER_GUIDE.md`](USER_GUIDE.md) §1.8.
+- API luôn network-first; shell cache hạn chế.
+
+---
+
+## Brand import (catalog)
+
+- Pipeline: [`scripts/brand-import/README.md`](../scripts/brand-import/README.md)
+- Validate: `node scripts/brand-import/validate_catalog.mjs <file.json>`
+- Bàn giao brand: [`BRAND_HANDOVER.md`](BRAND_HANDOVER.md) · nguồn dữ liệu: [`BRAND_SOURCE_APPROVALS.md`](BRAND_SOURCE_APPROVALS.md)
+
+---
+
+## Cổng chỉ số v1.0
+
+Điền trước tag `v1.0.0`: [`docs/METRICS_v1_GATE.md`](METRICS_v1_GATE.md) · perf: [`PERF_SMOKE_v1.md`](PERF_SMOKE_v1.md).
+
+---
+
+## Checklist DRAFT → FINAL
+
+- [ ] Sentry: ít nhất 1 event thử BE + FE (+ VTON nếu bật)
+- [ ] UptimeRobot: FE + health Up 7 ngày (hoặc ghi downtime đã biết)
+- [ ] Backup drill: ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md`
+- [ ] Secret checklist: tick + ngày
+- [ ] PayOS webhook + 1 lần reconcile 30 ngày = 0 lệch nguy hiểm
+- [ ] `HANDOVER` đổi trạng thái **FINAL**

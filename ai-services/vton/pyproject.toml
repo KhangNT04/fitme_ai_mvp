@@ -20,6 +20,7 @@ dependencies = [
     "gradio-client>=1.0.0",
     "Pillow>=10.0.0",
     "replicate>=0.25.0",
+    "sentry-sdk>=2.19.0",
 ]
 
 [project.optional-dependencies]

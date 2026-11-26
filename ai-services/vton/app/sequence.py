@@ -6,6 +6,7 @@ import threading
 import time
 from typing import Any, NamedTuple
 
+from app.job_limits import prepare_job_slot
 from app.providers import get_provider
 from app.providers.base import VtonJobResult
 
@@ -40,8 +41,13 @@ class SequentialVtonRunner:
         with self._lock:
             return job_id in self._jobs
 
-    def submit(self, job_id: str, person_image_url: str, garments: list[SequenceGarment]) -> None:
+    def submit(
+        self, job_id: str, person_image_url: str, garments: list[SequenceGarment]
+    ) -> VtonJobResult | None:
         with self._lock:
+            busy = prepare_job_slot(self._jobs, job_id)
+            if busy is not None:
+                return busy
             self._jobs[job_id] = {
                 "status": "processing",
                 "step": 0,
@@ -109,6 +115,7 @@ class SequentialVtonRunner:
                 )
 
         threading.Thread(target=_run, daemon=True).start()
+        return None
 
     @staticmethod
     def _await_step(provider, sub_job_id: str, initial: VtonJobResult) -> VtonJobResult:

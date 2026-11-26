@@ -1,5 +1,9 @@
 # FitMe AI — Development Timeline phần mềm (Tuần 1–14)
 
+> **Stack hiện tại (v1):** Frontend **Vercel** · Backend + **PostgreSQL** trên **Oracle Cloud VM** (Caddy, `ai-vton`) · Media **Cloudflare R2** · PayOS. Render/Neon còn trong tài liệu cũ như backup/migration — deploy chính: [`DEPLOY_ORACLE_CLOUD.md`](./DEPLOY_ORACLE_CLOUD.md).
+>
+> **Tiến độ hoàn thiện v1.0** (Sprint A–D, cổng METRICS/HANDOVER): theo dõi trong [`docs/superpowers/`](./superpowers/) — đặc tả [`specs/2026-11-26-fitme-v1-completion-design.md`](./superpowers/specs/2026-11-26-fitme-v1-completion-design.md) và kế hoạch [`plans/2026-11-26-fitme-v1-completion-plan.md`](./superpowers/plans/2026-11-26-fitme-v1-completion-plan.md).
+
 > Bản này chỉ gồm công việc phát triển phần mềm (code, test, hạ tầng, bảo mật, vận hành kỹ thuật). Marketing, liên hệ brand và bán hàng nằm ở [DEVELOPMENT_TIMELINE.md](./DEVELOPMENT_TIMELINE.md).
 > Giả định tuần 1 bắt đầu thứ Hai 07/09/2026.
 > Web app: https://fitme-ai-mvp.vercel.app · Backend: Render · DB: Neon · Media: Cloudflare R2 · Thanh toán: PayOS (live).

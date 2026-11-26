@@ -3,6 +3,7 @@ import type {
   AdminBrandSubscription,
   BillingPlan,
   BillingPlanWrite,
+  BillingReconcileRow,
   PlanAudience,
 } from "@/types/billing";
 
@@ -48,5 +49,10 @@ export const adminBillingApi = {
   setPaidVisibility: async (showPaid: boolean): Promise<boolean> => {
     const res = await apiClient.put("/admin/pricing/visibility", { showPaid });
     return Boolean((unwrap(res) as { showPaid: boolean }).showPaid);
+  },
+  getReconcile: async (days = 7): Promise<BillingReconcileRow[]> => {
+    const res = await apiClient.get("/admin/billing/reconcile", { params: { days } });
+    const data = unwrap<BillingReconcileRow[]>(res);
+    return Array.isArray(data) ? data : [];
   },
 };

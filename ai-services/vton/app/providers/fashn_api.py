@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from app.job_limits import prepare_job_slot
 from app.image_preflight import validate_image_url
 from app.url_safety import UnsafeUrlError
 from app.local_image_inline import inline_if_local
@@ -104,6 +105,9 @@ class FashnApiProvider:
         garment_description: str | None = None,
     ) -> VtonJobResult:
         with self._lock:
+            busy = prepare_job_slot(self._jobs, job_id)
+            if busy is not None:
+                return busy
             self._jobs[job_id] = {
                 "status": "processing",
                 "prediction_id": None,

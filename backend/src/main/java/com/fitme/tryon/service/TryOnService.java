@@ -10,6 +10,7 @@ import com.fitme.common.enums.TryOnStatus;
 import com.fitme.common.enums.ProductStatus;
 import com.fitme.common.exception.BusinessException;
 import com.fitme.common.exception.NotFoundException;
+import com.fitme.common.ratelimit.IpRateLimiter;
 import com.fitme.common.security.RequestContext;
 import com.fitme.preview.service.PhotoUploadService;
 import com.fitme.preview.service.VtonTryOnService;
@@ -63,6 +64,7 @@ public class TryOnService {
     private final TryOnAvatarService tryOnAvatarService;
     private final PlusFreeTryOnService plusFreeTryOnService;
     private final ProductEligibilityService eligibilityService;
+    private final IpRateLimiter ipRateLimiter;
 
     @Transactional
     public TryOnResponse create(CreateTryOnRequest request) {
@@ -146,6 +148,7 @@ public class TryOnService {
 
     @Transactional
     public TryOnResponse generate(UUID id, GenerateTryOnRequest request) {
+        ipRateLimiter.check(IpRateLimiter.Bucket.TRY_ON_GENERATE);
         TryOnRequest tryOn = getOwned(id);
         if (request != null) {
             if (request.getPreviewMode() != null) {

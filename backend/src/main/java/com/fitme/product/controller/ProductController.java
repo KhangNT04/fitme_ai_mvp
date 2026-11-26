@@ -2,6 +2,7 @@ package com.fitme.product.controller;
 
 import com.fitme.analytics.service.AnalyticsService;
 import com.fitme.common.dto.ApiResponse;
+import com.fitme.common.dto.PageResult;
 import com.fitme.common.enums.FitPreference;
 import com.fitme.product.dto.ProductResponse;
 import com.fitme.product.service.ProductService;
@@ -20,8 +21,13 @@ public class ProductController {
     private final ProductService productService;
     private final AnalyticsService analyticsService;
 
+    /**
+     * Public catalog. With {@code brandId}, returns a {@link PageResult} ({@code page}/{@code pageSize},
+     * default 0/24, max 50). Without {@code brandId}, returns a flat list (Discover + {@code limitPerBrand}).
+     * Use {@code pageSize} for pagination — garment filter stays on {@code size}/{@code sizeLabel}.
+     */
     @GetMapping
-    public ApiResponse<List<ProductResponse>> list(
+    public ApiResponse<?> list(
             @RequestParam(required = false) UUID brandId,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) BigDecimal priceMin,
@@ -34,7 +40,9 @@ public class ProductController {
             @RequestParam(required = false) String size,
             @RequestParam(required = false) String search,
             @RequestParam(required = false, defaultValue = "false") boolean aiTryOnEligible,
-            @RequestParam(required = false) Integer limitPerBrand) {
+            @RequestParam(required = false) Integer limitPerBrand,
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "24") int pageSize) {
         ProductService.ProductFilter filter = new ProductService.ProductFilter();
         filter.setBrandId(brandId);
         filter.setCategory(category);
@@ -55,6 +63,9 @@ public class ProductController {
         // Discover preview: newest N per brand; omit on brand pages for the full catalog.
         if (limitPerBrand != null && limitPerBrand > 0) {
             filter.setLimitPerBrand(Math.min(limitPerBrand, 50));
+        }
+        if (brandId != null) {
+            return ApiResponse.ok(productService.listPublicProductsPaged(filter, page, pageSize));
         }
         return ApiResponse.ok(productService.listPublicProducts(filter));
     }

@@ -11,6 +11,7 @@ import com.fitme.common.enums.UserRole;
 import com.fitme.common.enums.UserStatus;
 import com.fitme.common.exception.BusinessException;
 import com.fitme.common.exception.TooManyRequestsException;
+import com.fitme.common.ratelimit.IpRateLimiter;
 import com.fitme.common.security.JwtService;
 import com.fitme.common.security.RequestContext;
 import com.fitme.notification.AccountSecurityEvent;
@@ -61,6 +62,7 @@ public class AuthService {
     private final TwoFactorService twoFactorService;
     private final AdminAuditService adminAudit;
     private final ApplicationEventPublisher events;
+    private final IpRateLimiter ipRateLimiter;
     private final SecureRandom secureRandom = new SecureRandom();
 
     private final ConcurrentHashMap<String, CaptchaEntry> captchaChallenges = new ConcurrentHashMap<>();
@@ -76,6 +78,7 @@ public class AuthService {
     private record LoginFailures(int count, Instant windowStart, Instant lockedUntil) {}
 
     public CaptchaChallengeResponse createCaptchaChallenge() {
+        ipRateLimiter.check(IpRateLimiter.Bucket.CAPTCHA);
         purgeExpiredCaptchas();
         int a = 2 + secureRandom.nextInt(8);
         int b = 1 + secureRandom.nextInt(9);
@@ -89,6 +92,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        ipRateLimiter.check(IpRateLimiter.Bucket.REGISTER);
         rejectHoneypot(request.getWebsite());
         enforceFormTiming(request.getFormStartedAtMs());
         verifyCaptcha(request.getCaptchaId(), request.getCaptchaAnswer());
@@ -187,6 +191,7 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        ipRateLimiter.check(IpRateLimiter.Bucket.LOGIN_MFA);
         String email = request.getEmail().toLowerCase(Locale.ROOT).trim();
         rejectWhileLoginLocked(email);
         try {
@@ -233,6 +238,7 @@ public class AuthService {
     /** Second step of a 2FA sign-in: the challenge from {@link #login} plus an authenticator or recovery code. */
     @Transactional(noRollbackFor = {BusinessException.class, TooManyRequestsException.class})
     public AuthResponse completeTwoFactorLogin(TwoFactorLoginRequest request) {
+        ipRateLimiter.check(IpRateLimiter.Bucket.LOGIN_MFA);
         UUID userId = jwtService.resolveMfaChallengeUser(request.twoFactorToken().trim(),
                         id -> userAccountRepository.findById(id).map(UserAccount::getPasswordHash).orElse(null))
                 .orElseThrow(() -> new BusinessException(

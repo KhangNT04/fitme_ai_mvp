@@ -3,6 +3,7 @@ package com.fitme.session.service;
 import com.fitme.common.config.FitMeProperties;
 import com.fitme.common.exception.BusinessException;
 import com.fitme.common.exception.NotFoundException;
+import com.fitme.common.ratelimit.IpRateLimiter;
 import com.fitme.common.security.RequestContext;
 import com.fitme.gallery.service.GalleryService;
 import com.fitme.recommendation.entity.OutfitRequest;
@@ -43,9 +44,11 @@ public class SessionService {
     private final TryOnRequestRepository tryOnRequestRepository;
     private final GalleryService galleryService;
     private final FitMeProperties properties;
+    private final IpRateLimiter ipRateLimiter;
 
     @Transactional
     public AnonymousSessionResponse createAnonymousSession() {
+        ipRateLimiter.check(IpRateLimiter.Bucket.ANONYMOUS_SESSION);
         Instant now = Instant.now();
         String token = UUID.randomUUID().toString().replace("-", "");
         AnonymousSession session = AnonymousSession.builder()

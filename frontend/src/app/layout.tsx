@@ -6,6 +6,8 @@ import { ConsumerChrome } from "@/components/layout/ConsumerChrome";
 import { FashionAmbient } from "@/components/layout/FashionAmbient";
 import { AnalyticsScripts } from "@/components/analytics/AnalyticsScripts";
 import { SiteVisitTracker } from "@/components/analytics/SiteVisitTracker";
+import { SentryClientInit } from "@/components/sentry/SentryClientInit";
+import { PwaServiceWorkerRegister } from "@/components/pwa/PwaServiceWorkerRegister";
 import { SITE_URL } from "@/lib/site-config";
 
 const geistSans = Geist({
@@ -31,6 +33,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "FitMe AI — Tư vấn size & phối đồ bằng AI",
   description: SITE_DESCRIPTION,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "FitMe AI",
+    statusBarStyle: "default",
+  },
+  applicationName: "FitMe AI",
   openGraph: {
     type: "website",
     locale: "vi_VN",
@@ -45,6 +54,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#0a0a0a",
 };
 
 export default function RootLayout({
@@ -61,6 +71,8 @@ export default function RootLayout({
         </Providers>
         <AnalyticsScripts />
         <SiteVisitTracker />
+        <SentryClientInit />
+        <PwaServiceWorkerRegister />
       </body>
     </html>
   );

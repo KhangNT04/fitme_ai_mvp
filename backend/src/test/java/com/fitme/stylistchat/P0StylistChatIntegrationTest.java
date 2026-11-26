@@ -1,7 +1,6 @@
 package com.fitme.stylistchat;
 
 import com.fitme.AbstractIntegrationTest;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -37,9 +36,6 @@ class P0StylistChatIntegrationTest extends AbstractIntegrationTest {
 
     /** SEC-ABU-01 */
     @Test
-    @Disabled("KNOWN GAP: the only chat limit is 20 messages/hour per session (or user), kept in memory; a script "
-            + "that opens new anonymous sessions is never throttled, so there is no per-IP or global cap on Gemini "
-            + "spend. Needs a product decision on limits plus a shared limiter store.")
     void chatSpamAcrossFreshSessionsFromOneClient_isThrottled() throws Exception {
         List<Integer> statuses = new ArrayList<>();
         for (int i = 0; i < 60; i++) {

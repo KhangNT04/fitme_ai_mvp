@@ -312,6 +312,7 @@ Webhook PayOS (`/webhooks/payos`) dùng chung cho đơn người dùng và đơn
 | `POST` | `/admin/billing/plans` | Admin | Tạo gói: Body `{ code, name, planType, audience, priceVnd, fitkenAmount, billingPeriodDays, active, visible, sortOrder, discountPercent?, discountStartsAt?, discountEndsAt? }` |
 | `PUT` | `/admin/billing/plans/{id}` | Admin | Cập nhật gói (không đổi được `code`, `audience`) |
 | `DELETE` | `/admin/billing/plans/{id}` | Admin | Xoá gói chưa có người mua |
+| `GET` | `/admin/billing/reconcile?days=7` | Admin | Đối soát PayOS (Premium + Brand Plus): `[{ orderType: CONSUMER\|BRAND, orderId, payosOrderCode, dbStatus, payosStatus, matchKind }]` với `matchKind` ∈ `MATCH`, `DB_PAID_PAYOS_UNPAID`, `PAYOS_PAID_DB_NOT_ACTIVATED`, `AMOUNT_MISMATCH`, `PAYOS_UNAVAILABLE` (7 ngày mặc định, tối đa 90) |
 | `GET` | `/admin/brand-subscriptions` | Admin | Brand đã mua Plus: `[{ brandId, brandName, status, active, startsAt, endsAt }]` |
 | `GET` | `/admin/brands` | Admin | Thêm `plusActive`, `plusEndsAt` cho mỗi brand |
 | `GET` | `/admin/voucher-campaigns` | Admin | `[VoucherCampaignDto]` |
@@ -414,6 +415,14 @@ không còn bị từ chối. Backend sinh mã xác thực mới, gửi lại em
 hữu hộp thư, nên tài khoản chưa xác thực cũng được đánh dấu `emailVerified = true` ngay sau khi
 link được gửi.
 
+### Email marketing · winback & hủy đăng ký
+
+| Method | Path | Auth | Mô tả |
+|---|---|---|---|
+| `GET` \| `POST` | `/email/unsubscribe?token=...` | Public | Hủy nhận email nhắc nhở (winback). Token JWT ký `type=marketing_unsubscribe`. **Idempotent**: token hợp lệ lần 2+ vẫn `200`; đã hủy rồi không đổi `marketing_opt_out_at`. Token hết hạn/sai → `{ unsubscribed: "false", message: "Yêu cầu đã được ghi nhận." }` |
+
+Job `WinbackJob` chạy **09:00 Asia/Ho_Chi_Minh** khi `fitme.winback.enabled=true` (env `FITME_WINBACK_ENABLED`, mặc định **false**): gửi email tới tài khoản `USER` **ACTIVE**, đã xác minh email, không opt-out, không gửi winback trong 30 ngày, và không hoạt động ≥ 7 ngày (theo `user_activity_days`, fallback `created_at`).
+
 ### Đổi email đăng nhập (self-service)
 
 Người dùng tự đổi email đăng nhập của tài khoản: **xác nhận mật khẩu → xác minh email mới**.
@@ -467,7 +476,8 @@ Yêu cầu xoá dữ liệu thường (`POST /privacy/deletion-requests`) vẫn 
 
 ### Catalog & Gợi ý phối đồ
 - `GET /products`, `GET /products/{id}`, `GET /products/{id}/similar` — sản phẩm và brand có `plusBrand` (brand đang Plus); gợi ý cộng điểm ưu tiên `recommendation.plus_boost` cho sản phẩm brand Plus
-- `GET /products?limitPerBrand=10` — Discover preview: tối đa N sản phẩm mới nhất / brand (cap 50); mỗi item có `brandProductTotal` và payload rút gọn (≤2 ảnh, không variants/sizeCharts/description). Không truyền param → full list (trang brand)
+- `GET /products?limitPerBrand=10` — Discover preview: tối đa N sản phẩm mới nhất / brand (cap 50); mỗi item có `brandProductTotal` và payload rút gọn (≤2 ảnh, không variants/sizeCharts/description). Không có `brandId` → flat list.
+- `GET /products?brandId=…&page=0&pageSize=24` — trang brand: `PageResult` `{ items, page, size, total }` (page 0-based, pageSize mặc định 24, cap 50). Dùng `pageSize` (không dùng `size`) để tránh nhầm với filter size áo.
 - `GET /community/posts?sort=following|latest|popular` — feed cộng đồng; `following` cần đăng nhập
 - `POST /community/reports` — báo cáo bài/cmt/user/chat (`targetType`, `targetId`, `reason`)
 - `GET|POST /admin/community/**` — stats, list/hide/unhide posts, list/resolve reports

@@ -1,0 +1,52 @@
+{
+  "key": "demo-brand",
+  "name": "Demo Brand",
+  "ownerEmail": "brand-owner@example.com",
+  "description": "Brand mẫu cho import — thay bằng dữ liệu thật trước khi merge.",
+  "logoUrl": "https://example.com/assets/demo-brand-logo.png",
+  "websiteUrl": "https://example.com",
+  "shopeeUrl": null,
+  "products": [
+    {
+      "itemId": "demo-001",
+      "name": "Áo thun basic Demo",
+      "description": "Sản phẩm giả minh họa schema import.",
+      "category": "Áo",
+      "price": 199000,
+      "material": "Cotton",
+      "fitType": "REGULAR",
+      "images": [
+        "https://example.com/catalog/demo-001-front.jpg",
+        "https://example.com/catalog/demo-001-back.jpg"
+      ],
+      "tryOnImage": "https://example.com/catalog/demo-001-tryon.jpg",
+      "colors": ["Đen", "Trắng"],
+      "sizes": ["S", "M", "L"],
+      "styleTag": "Minimal",
+      "occasionTag": "Dạo phố",
+      "targetGender": "UNISEX",
+      "purchaseUrl": "https://example.com/products/demo-001",
+      "purchaseChannel": "WEBSITE",
+      "sponsored": false
+    },
+    {
+      "itemId": "demo-002",
+      "name": "Quần jean Demo",
+      "description": "Sản phẩm giả thứ hai.",
+      "category": "Quần",
+      "price": 349000,
+      "material": "Denim",
+      "fitType": "SLIM",
+      "images": ["https://example.com/catalog/demo-002-gallery.jpg"],
+      "tryOnImage": "https://example.com/catalog/demo-002-tryon.jpg",
+      "colors": ["Xanh indigo"],
+      "sizes": ["28", "29", "30", "31"],
+      "styleTag": "Streetwear",
+      "occasionTag": "Cuối tuần",
+      "targetGender": "UNISEX",
+      "purchaseUrl": "https://example.com/products/demo-002",
+      "purchaseChannel": "WEBSITE",
+      "sponsored": false
+    }
+  ]
+}

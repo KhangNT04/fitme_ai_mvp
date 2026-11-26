@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 import httpx
 from gradio_client import Client, handle_file
 
+from app.job_limits import prepare_job_slot
 from app.category_mapper import garment_description as default_garment_description
 from app.category_mapper import is_supported, normalize_category
 from app.composite import build_composite_url
@@ -97,6 +98,9 @@ class HfIdmVtonProvider:
 
         description = (garment_description or "").strip() or default_garment_description(normalized)
         with self._lock:
+            busy = prepare_job_slot(self._jobs, job_id)
+            if busy is not None:
+                return busy
             self._jobs[job_id] = {
                 "status": "processing",
                 "error": None,

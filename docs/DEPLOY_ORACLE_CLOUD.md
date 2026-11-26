@@ -134,6 +134,8 @@ curl https://140-238-1-2.sslip.io/api/v1/products
 
 ## 8. Vận hành
 
+Backup/restore Postgres (`pg_dump` / `pg_restore`, drill trước `v1.0-rc`): [`BACKUP_RESTORE_ORACLE_POSTGRES.md`](./BACKUP_RESTORE_ORACLE_POSTGRES.md).
+
 | Việc | Lệnh (trên VM, trong `/opt/fitme`) |
 |------|-------------------------------------|
 | Deploy code mới sau khi push `main` | `./deploy/oracle/scripts/deploy-oracle.sh` |
@@ -143,6 +145,8 @@ curl https://140-238-1-2.sslip.io/api/v1/products
 | Sửa env | sửa `.env.oracle` rồi `./deploy/oracle/scripts/deploy-oracle.sh --no-pull` |
 
 Giám sát: [UptimeRobot](https://uptimerobot.com) ping `https://<FITME_API_DOMAIN>/actuator/health` mỗi 5 phút để nhận email khi VM/container chết.
+
+**Rate limit IP (INF-14):** Backend giữ **1 instance** — bucket login/MFA, captcha, session, chat, try-on, register là in-memory. Không scale ngang backend cho đến khi có Redis/DB shared store hoặc giới hạn tại Caddy.
 
 **Bảo mật tài khoản quản trị (profile `prod`):**
 

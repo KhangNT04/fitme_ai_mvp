@@ -4,7 +4,6 @@ import com.fitme.AbstractIntegrationTest;
 import com.fitme.common.enums.ItemRole;
 import com.fitme.product.entity.Product;
 import com.fitme.support.TestDataHelper;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -83,9 +82,6 @@ class P0TryOnIntegrationTest extends AbstractIntegrationTest {
 
     /** TRY-GEN-21 */
     @Test
-    @Disabled("KNOWN GAP: AI try-on generation has no rate limit (per IP, per account or global cost cap); each "
-            + "new account simply spends its 5 trial Fitken on FASHN calls. Thresholds and the shared limiter "
-            + "store are a product/infra decision, not a small fix.")
     void aiTryOnGenerationFromManyFreshAccounts_isRateLimited() throws Exception {
         Product product = testDataHelper.createEligibleProduct("Rate limit top", "Áo thun");
         List<Integer> statuses = new ArrayList<>();

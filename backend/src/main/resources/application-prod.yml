@@ -1,4 +1,6 @@
 fitme:
+  rate-limit:
+    trust-forwarded-for: ${FITME_RATE_LIMIT_TRUST_FORWARDED_FOR:true}
   seed:
     # Default off on prod; set FITME_SEED_ENABLED=true only for a fresh empty DB first boot.
     enabled: ${FITME_SEED_ENABLED:false}

@@ -31,6 +31,8 @@ public class JwtService {
     public static final String TYPE_REFRESH = "refresh";
     public static final String TYPE_PASSWORD_RESET = "password_reset";
     public static final String TYPE_MFA_CHALLENGE = "mfa_challenge";
+    public static final String TYPE_MARKETING_UNSUBSCRIBE = "marketing_unsubscribe";
+    private static final long MARKETING_UNSUBSCRIBE_TTL_MS = 365L * 24 * 60 * 60 * 1000;
     /** Present (true) on access/refresh tokens of sessions that signed in with a second factor. */
     public static final String CLAIM_MFA = "mfa";
     private static final String CLAIM_PASSWORD_FINGERPRINT = "pwd";
@@ -154,6 +156,46 @@ public class JwtService {
 
     public Optional<UUID> resolveMfaChallengeUser(String token, Function<UUID, String> currentPasswordHash) {
         return resolveFingerprinted(token, TYPE_MFA_CHALLENGE, currentPasswordHash);
+    }
+
+    /** Long-lived signed token for one-click marketing unsubscribe links in email. */
+    public String generateMarketingUnsubscribeToken(UUID userId, String email) {
+        return typedToken(userId, email, TYPE_MARKETING_UNSUBSCRIBE, MARKETING_UNSUBSCRIBE_TTL_MS);
+    }
+
+    public Optional<UUID> resolveMarketingUnsubscribeUser(String token) {
+        return resolveTypedUser(token, TYPE_MARKETING_UNSUBSCRIBE);
+    }
+
+    private String typedToken(UUID userId, String email, String type, long ttlMs) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(email)
+                .claims(Map.of(
+                        CLAIM_USER_ID, userId.toString(),
+                        CLAIM_TOKEN_TYPE, type
+                ))
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + ttlMs))
+                .signWith(secretKey)
+                .compact();
+    }
+
+    private Optional<UUID> resolveTypedUser(String token, String type) {
+        Claims claims;
+        try {
+            claims = parseClaims(token);
+        } catch (JwtException | IllegalArgumentException ex) {
+            return Optional.empty();
+        }
+        if (!type.equals(claims.get(CLAIM_TOKEN_TYPE, String.class))) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(claims.get(CLAIM_USER_ID, String.class)));
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            return Optional.empty();
+        }
     }
 
     private String fingerprintedToken(UUID userId, String email, String passwordHash, String type, long ttlMs) {

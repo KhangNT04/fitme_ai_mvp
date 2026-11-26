@@ -7,7 +7,6 @@ import com.fitme.auth.entity.UserAccount;
 import com.fitme.support.TestDataHelper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -271,11 +270,8 @@ class P0SecurityIntegrationTest extends AbstractIntegrationTest {
 
     // ---------------------------------------------------------------- SEC-ABU-02
 
-    /** SEC-ABU-02 */
+    /** SEC-ABU-02 — per-IP register bucket (default 10/15m; still in-memory, see INF-14). */
     @Test
-    @Disabled("KNOWN GAP: no per-IP / per-client registration limit and the captcha is a plain-text sum that a "
-            + "script solves; mass sign-ups each collect the 5 trial Fitken. Needs a product decision on the limit "
-            + "(and a real captcha / shared rate-limit store) before it can be built.")
     void massRegistrationFromOneClient_isThrottled() throws Exception {
         List<Integer> statuses = new ArrayList<>();
         for (int i = 0; i < 30; i++) {

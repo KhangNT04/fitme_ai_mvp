@@ -56,6 +56,8 @@ class StylistChatStarterOutfitsTest {
     private StylistConversationRepository conversationRepository;
     @Mock
     private StylistMessageRepository messageRepository;
+    @Mock
+    private com.fitme.common.ratelimit.IpRateLimiter ipRateLimiter;
 
     private StylistChatService service;
 
@@ -69,7 +71,8 @@ class StylistChatStarterOutfitsTest {
                 styleProfileService,
                 conversationRepository,
                 messageRepository,
-                new ObjectMapper());
+                new ObjectMapper(),
+                ipRateLimiter);
 
         UserAccount user = UserAccount.builder()
                 .email("user@fitme.ai")

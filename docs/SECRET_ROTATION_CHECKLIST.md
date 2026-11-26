@@ -3,7 +3,7 @@
 > **Sprint A9 (P0)** · Ops điền ngày xác nhận sau khi kiểm tra / xoay secret.  
 > **Không** dán giá trị secret vào file này — chỉ trạng thái và ghi chú vị trí cập nhật.
 
-**Ngày xác nhận lần cuối:** _(chưa)_
+**Ngày xác nhận lần cuối:** 2026-11-26 (presence verify trên Oracle `.env.oracle` — **không** xoay secret lần này)
 
 ## Nơi cấu hình
 
@@ -19,19 +19,27 @@ Sau khi đổi secret: `./deploy/oracle/scripts/deploy-oracle.sh --no-pull` (VM)
 
 | Secret / kiểm tra | Biến môi trường | Đồng bộ | Done | Pending | Ghi chú (không secret) |
 |-------------------|-----------------|---------|:----:|:-------:|------------------------|
-| Resend (email) | `RESEND_API_KEY`, `SMTP_FROM` (nếu dùng) | Oracle `.env.oracle` | ☐ | ☑ | Xoay trên Resend dashboard → cập nhật VM; test gửi 1 email admin |
-| Gemini (AI stylist) | `GEMINI_API_KEY` | Oracle | ☐ | ☑ | Google AI Studio / GCP key rotation |
-| FASHN (try-on API) | `FASHN_API_KEY` | Oracle (`AI_MODE=api` + `FITME_AI_MODE=api`) | ☐ | ☑ | Chỉ khi bật FASHN; kiểm tra quota sau xoay |
-| JWT (session) | `JWT_SECRET` | **Vercel + Oracle (+ Render nếu backup)** | ☐ | ☑ | Phải **giống hệt** — lệch → toàn bộ user logout |
-| PayOS | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Oracle | ☐ | ☑ | Đổi trên my.payos.vn; xác nhận webhook vẫn trỏ `FITME_API_DOMAIN` |
-| Cloudflare R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Oracle | ☐ | ☑ | Tạo key mới R2 → cập nhật VM → xóa key cũ sau smoke upload |
-| **Không seed password prod** | `FITME_SEED_PASSWORD` | Oracle | ☐ | ☑ | **Xác nhận biến không set / rỗng trên prod**; `FITME_SEED_ENABLED=false` sau seed lần đầu |
+| Resend (email) | `RESEND_API_KEY`, `SMTP_FROM` (nếu dùng) | Oracle `.env.oracle` | ☐ | ☑ | 2026-11-26: `RESEND_API_KEY` trống; SMTP Gmail (`SMTP_FROM` set) — OK cho demo |
+| Gemini (AI stylist) | `GEMINI_API_KEY` | Oracle | ☑ | ☐ | Presence OK 2026-11-26 |
+| FASHN (try-on API) | `FASHN_API_KEY` | Oracle (`AI_MODE=api` + `FITME_AI_MODE=api`) | ☐ | ☑ | 2026-11-26: trống; VTON mock / không FASHN — chấp nhận tạm |
+| JWT (session) | `JWT_SECRET` | **Vercel + Oracle (+ Render nếu backup)** | ☑ | ☐ | Presence OK 2026-11-26 (len≥32) |
+| PayOS | `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Oracle | ☑ | ☐ | Presence OK; webhook kênh 12928 → Oracle sslip.io |
+| Cloudflare R2 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Oracle | ☑ | ☐ | Presence OK 2026-11-26 |
+| **Không seed password prod** | `FITME_SEED_PASSWORD` | Oracle | ☑ | ☐ | **Empty** + `FITME_SEED_ENABLED=false` (2026-11-26) |
 
 ### Token nội bộ (xoay cùng lúc)
 
 | Secret | Biến | Done | Pending |
 |--------|------|:----:|:-------:|
-| Backend ↔ ai-vton | `AI_VTON_INTERNAL_TOKEN` = `VTON_INTERNAL_TOKEN` | ☐ | ☑ |
+| Backend ↔ ai-vton | `AI_VTON_INTERNAL_TOKEN` = `VTON_INTERNAL_TOKEN` (match 2026-11-26) | ☑ | ☐ |
+
+### Observability (không bắt buộc xoay A9)
+
+| Secret | Biến | Done | Pending | Ghi chú |
+|--------|------|:----:|:-------:|---------|
+| Sentry BE | `SENTRY_DSN` | ☑ | ☐ | Org FitMe / java-spring-boot |
+| Sentry VTON | `VTON_SENTRY_DSN` | ☑ | ☐ | Smoke event sent 2026-11-26 |
+| Sentry FE | `NEXT_PUBLIC_SENTRY_DSN` | ☐ | ☑ | Đã thêm trên Vercel; **chờ Redeploy** (identity email OTP) |
 
 ## Quy trình xoay JWT (tóm tắt)
 
@@ -48,7 +56,7 @@ Sau khi đổi secret: `./deploy/oracle/scripts/deploy-oracle.sh --no-pull` (VM)
 grep -E '^FITME_SEED_PASSWORD=' /opt/fitme/.env.oracle && echo 'FAIL: unset FITME_SEED_PASSWORD' || echo 'OK: absent or empty line only'
 ```
 
-Pass: không có dòng gán password seed trên production public.
+Pass: không có dòng gán password seed trên production public. **Đã pass 2026-11-26.**
 
 ## Tham chiếu
 

@@ -2,26 +2,28 @@
 
 ## Code-DoD
 
-Đã commit local (`c612c98`, `05b10eb`) — **chưa push**. Full `mvn test` xanh sau fix rate-limit.
+Đã push `main` (`c612c98`…`851ceab`). Full `mvn test` xanh sau fix rate-limit.
 
 ## Ops đã làm (2026-11-26)
 
 | Hạng mục | Kết quả |
 |----------|---------|
-| Oracle VM | **Running** — public IP **`213.35.112.238`** (không còn `140.238.1.2`) |
+| Oracle VM | **Running** — public IP **`213.35.112.238`** |
 | API health | **UP** — `https://213-35-112-238.sslip.io/actuator/health` |
 | Containers | backend / ai-vton / postgres / caddy **healthy** |
-| `.env.oracle` | `FITME_API_DOMAIN=213-35-112-238.sslip.io` đã đúng |
-| Vercel FE→API | `/api/v1/pricing` + products **200** (BACKEND vừa cập nhật + redeploy) |
-| Backup drill | **DONE** — dump `fitme-20261126-114443.dump` + restore side-DB `fitme_drill` (66 tables) |
+| Flyway prod | **V47** (deploy `851ceab`) |
+| `.env.oracle` | `FITME_API_DOMAIN=213-35-112-238.sslip.io` |
+| Vercel FE→API | `BACKEND_INTERNAL_URL` trỏ Oracle; `NEXT_PUBLIC_SENTRY_DSN` đã thêm |
+| Backup drill | **DONE** — `Drill đã chạy: 2026-11-26` |
 | Perf smoke | p95 products **~557ms** (PASS) |
-| UptimeRobot | Monitor FE `fitme-ai-mvp.vercel.app` **Up**; UI lỗi khi tạo monitor thứ 2 (API health) |
-| PayOS webhook | **DONE** — kênh `fitme-payment` (id 12928, khớp keys Oracle) → `https://213-35-112-238.sslip.io/api/v1/webhooks/payos`. Kênh 12929 (keys khác, ngrok) **không** dùng prod |
+| UptimeRobot | FE `fitme-ai-mvp.vercel.app` **Up** + API `…/actuator/health` **Up** (monitor id `804819552`) |
+| PayOS webhook | **DONE** — kênh `fitme-payment` (12928) → `https://213-35-112-238.sslip.io/api/v1/webhooks/payos` |
+| Sentry | Org **FitMe** (US): projects `java-spring-boot`, `javascript-nextjs`, `python-fastapi`; DSN trên Oracle (`SENTRY_DSN`, `VTON_SENTRY_DSN`) + Vercel FE; smoke message VTON **sent** |
 
-## Còn lại (cần bạn / push)
+## Còn lại (blocker thủ công)
 
-1. **Push** 2 commit local → SSH deploy Oracle (Flyway prod đang **V45**; V46/V47 chưa apply)  
-2. UptimeRobot: thêm `https://213-35-112-238.sslip.io/actuator/health` (UI “New” đang error — thử lại hoặc + New thủ công)  
-3. Vercel: `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_CLARITY_ID`, `NEXT_PUBLIC_SENTRY_DSN` (chưa có)  
-4. Sentry: tạo project + DSN ×3 (tab đang GitHub setup)  
-5. Tag `v1.0-rc` / `v1.0.0` sau khi trên hoàn tất  
+1. **Vercel Redeploy** — modal mở, cần **mã 6 số** email `system@vercel.com` → `khangnguyen30092004@gmail.com` rồi Redeploy deployment Ready hiện tại (apply `NEXT_PUBLIC_SENTRY_DSN`).  
+2. **GA / Clarity** — tạo property → `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_CLARITY_ID` trên Vercel.  
+3. Tag **`v1.0-rc`** — cổng đặc tả cần A0 DONE (GA/Clarity) + FE Sentry event; hiện Ops P0 gần đủ trừ FE Redeploy + A0 analytics. **`v1.0.0`** sau handover ≤30p + sổ đo §7b.  
+
+Secret checklist + HANDOVER + METRICS đã cập nhật 2026-11-26.

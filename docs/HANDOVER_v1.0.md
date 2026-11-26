@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT** — hoàn thiện sau khi ops xong Sentry DSN, UptimeRobot, drill backup, tick secret checklist, và đo `METRICS_v1_GATE.md`.
+> **Trạng thái:** **DRAFT (ops gần xong)** — Sentry DSN×3 + Uptime×2 + drill + secret presence tick **2026-11-26**. Còn: Vercel Redeploy FE Sentry (OTP email), GA/Clarity ID, sổ đo §7b trước `v1.0.0`.
 
 ---
 
@@ -85,20 +85,20 @@ Không commit file env thật; xoay secret: [`docs/SECRET_ROTATION_CHECKLIST.md`
 | Backup / restore Postgres VM | [`docs/BACKUP_RESTORE_ORACLE_POSTGRES.md`](BACKUP_RESTORE_ORACLE_POSTGRES.md) |
 | Chi phí / budget | [`docs/ORACLE_COST_BUDGET.md`](ORACLE_COST_BUDGET.md) |
 
-**Drill backup:** ghi ngày trong `BACKUP_RESTORE_ORACLE_POSTGRES.md` khi ops chạy xong (blocker `v1.0-rc`).
+**Drill backup:** `Drill đã chạy: 2026-11-26` (xem `BACKUP_RESTORE_ORACLE_POSTGRES.md`).
 
 ---
 
 ## Giám sát (Sentry + Uptime)
 
-| Kênh | Cấu hình |
-|------|----------|
-| **Sentry BE** | `SENTRY_DSN` trên `.env.oracle` — optional, empty = tắt |
-| **Sentry FE** | `NEXT_PUBLIC_SENTRY_DSN` trên Vercel |
-| **Sentry VTON** | `VTON_SENTRY_DSN` |
-| **UptimeRobot** | Ping 5 phút: FE URL Vercel + `GET …/actuator/health` (xem `DEPLOY_ORACLE_CLOUD.md`) |
-| **PayOS** | Webhook trỏ `https://<FITME_API_DOMAIN>/api/v1/...` — xác nhận trong PayOS dashboard |
-| **Billing lệch** | Admin → [`/admin/billing/reconcile`](/admin/billing/reconcile) |
+| Kênh | Cấu hình | 2026-11-26 |
+|------|----------|------------|
+| **Sentry BE** | `SENTRY_DSN` trên `.env.oracle` — org FitMe / `java-spring-boot` | DSN set |
+| **Sentry FE** | `NEXT_PUBLIC_SENTRY_DSN` trên Vercel | Env set; **đợi Redeploy** (identity OTP) |
+| **Sentry VTON** | `VTON_SENTRY_DSN` | Smoke event **sent** |
+| **UptimeRobot** | FE `fitme-ai-mvp.vercel.app` + `GET …/actuator/health` | Cả hai **Up** |
+| **PayOS** | Webhook `https://213-35-112-238.sslip.io/api/v1/webhooks/payos` (kênh 12928) | **DONE** |
+| **Billing lệch** | Admin → [`/admin/billing/reconcile`](/admin/billing/reconcile) | — |
 
 ---
 

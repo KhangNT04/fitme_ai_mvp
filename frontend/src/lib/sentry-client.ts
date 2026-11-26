@@ -19,7 +19,6 @@ export function initSentryClient(): void {
     init({
       dsn,
       environment: environment || undefined,
-      sendDefaultPii: false,
       tracesSampleRate: 0.1,
     });
   });

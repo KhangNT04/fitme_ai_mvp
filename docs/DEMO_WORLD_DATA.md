@@ -20,6 +20,8 @@ Apply: [`deploy/oracle/scripts/apply-demo-world.sh`](../deploy/oracle/scripts/ap
 - ~18 Premium consumers + core `premium@`
 - Site visits + activity days (~2 months)
 - Try-ons with `try_on_items` tied to real catalog products
+- Analytics `TRY_ON_STARTED` / `TRY_ON_GENERATED` (+ partial `outfit_gallery_images`) so admin System Overview AI/gallery cards are non-zero
+- AI consultations: `recommendations` + `RECOMMENDATION_GENERATED` events
 - ~95 product reviews (short Vietnamese, mixed stars)
 - Buy clicks → brand leads (with consent)
 - ~28 community posts using **real product photos**, with like/comment/save/follow rows

@@ -328,6 +328,16 @@ DELETE FROM analytics_events WHERE event_type LIKE 'demo.%'
      SELECT id FROM user_accounts
      WHERE role = 'USER' AND email NOT IN ('user@fitme.ai', 'premium@fitme.ai')
    );
+DELETE FROM recommendation_items WHERE recommendation_id IN (
+  SELECT id FROM recommendations WHERE user_id IN (
+    SELECT id FROM user_accounts
+    WHERE role = 'USER' AND email NOT IN ('user@fitme.ai', 'premium@fitme.ai')
+  )
+);
+DELETE FROM recommendations WHERE user_id IN (
+  SELECT id FROM user_accounts
+  WHERE role = 'USER' AND email NOT IN ('user@fitme.ai', 'premium@fitme.ai')
+);
 DELETE FROM fitken_ledger WHERE user_id IN (
   SELECT id FROM user_accounts
   WHERE role = 'USER' AND email NOT IN ('user@fitme.ai', 'premium@fitme.ai')
@@ -561,8 +571,85 @@ WHERE u.email = 'premium@fitme.ai'
                 )
             emit(
                 "INSERT INTO analytics_events (id, event_type, user_id, brand_id, product_id, try_on_request_id, created_at) "
-                f"VALUES (gen_random_uuid(), 'demo.try_on', '{u.id}'::uuid, '{product.brand_id}'::uuid, "
+                f"VALUES (gen_random_uuid(), 'TRY_ON_STARTED', '{u.id}'::uuid, '{product.brand_id}'::uuid, "
                 f"'{product.id}'::uuid, '{tid}'::uuid, '{ts(when)}'::timestamp);"
+            )
+            # ~89% succeed → admin try-on success looks real (not 100%)
+            if rng.random() < 0.89 and product.image_url:
+                preview_id = str(uuid.uuid4())
+                emit(
+                    "INSERT INTO preview_generations "
+                    "(id, try_on_request_id, preview_type, status, preview_image_url, disclaimer, "
+                    "preview_source, created_at, updated_at) "
+                    f"VALUES ('{preview_id}'::uuid, '{tid}'::uuid, 'OUTFIT_BOARD', 'SUCCEEDED', "
+                    f"{sql_str(product.image_url)}, "
+                    f"{sql_str('Ảnh minh họa bằng AI, dùng để tham khảo.')}, 'PRODUCT', "
+                    f"'{ts(when)}'::timestamp, '{ts(when)}'::timestamp);"
+                )
+                emit(
+                    f"UPDATE try_on_requests SET preview_generation_id = '{preview_id}'::uuid "
+                    f"WHERE id = '{tid}'::uuid;"
+                )
+                emit(
+                    "INSERT INTO analytics_events "
+                    "(id, event_type, user_id, brand_id, product_id, try_on_request_id, created_at) "
+                    f"VALUES (gen_random_uuid(), 'TRY_ON_GENERATED', '{u.id}'::uuid, "
+                    f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{tid}'::uuid, "
+                    f"'{ts(when)}'::timestamp);"
+                )
+                # subset save to outfit gallery (drives admin gallery stats)
+                if rng.random() < 0.42:
+                    emit(
+                        "INSERT INTO outfit_gallery_images "
+                        "(id, user_id, try_on_request_id, preview_generation_id, image_url, "
+                        "preview_source, product_ids, created_at) "
+                        f"VALUES (gen_random_uuid(), '{u.id}'::uuid, '{tid}'::uuid, "
+                        f"'{preview_id}'::uuid, {sql_str(product.image_url)}, 'PRODUCT', "
+                        f"{sql_str(product.id)}, '{ts(when)}'::timestamp);"
+                    )
+                    emit(f"UPDATE try_on_requests SET saved = TRUE WHERE id = '{tid}'::uuid;")
+            elif rng.random() < 0.55:
+                emit(
+                    "INSERT INTO preview_generations "
+                    "(id, try_on_request_id, preview_type, status, error_message, disclaimer, "
+                    "preview_source, created_at, updated_at) "
+                    f"VALUES (gen_random_uuid(), '{tid}'::uuid, 'OUTFIT_BOARD', 'FAILED', "
+                    f"{sql_str('VTON timeout (demo world)')}, "
+                    f"{sql_str('Ảnh minh họa bằng AI, dùng để tham khảo.')}, 'PRODUCT', "
+                    f"'{ts(when)}'::timestamp, '{ts(when)}'::timestamp);"
+                )
+                emit(
+                    f"UPDATE try_on_requests SET status = 'FAILED' WHERE id = '{tid}'::uuid;"
+                )
+
+    # --- AI consultations (~70% of users, some multi-session → admin "Tư vấn AI")
+    consult_pool = [u for u in users if rng.random() < 0.72]
+    for u in consult_pool:
+        sessions = rng.randint(1, 2 if not u.premium else 3)
+        for _ in range(sessions):
+            when = u.signup + timedelta(days=rng.randint(0, max(0, (TODAY - u.signup).days)))
+            rid = str(uuid.uuid4())
+            product = rng.choice(products)
+            emit(
+                "INSERT INTO recommendations "
+                "(id, user_id, title, style_label, confidence, status, saved, stylist_source, created_at) "
+                f"VALUES ('{rid}'::uuid, '{u.id}'::uuid, "
+                f"{sql_str(rng.choice(['Gợi ý đi cà phê', 'Set đi học', 'Outfit cuối tuần', 'Tone trung tính']))}, "
+                f"{sql_str(rng.choice(['Casual', 'Minimal', 'Streetwear', 'Smart casual']))}, "
+                f"'{rng.choice(['HIGH', 'MEDIUM', 'MEDIUM', 'LOW'])}', 'GENERATED', FALSE, 'RULES', "
+                f"'{ts(when)}'::timestamp);"
+            )
+            emit(
+                "INSERT INTO recommendation_items "
+                "(id, recommendation_id, product_id, role, source_type, display_name, sort_order) "
+                f"VALUES (gen_random_uuid(), '{rid}'::uuid, '{product.id}'::uuid, "
+                f"'{role_for_category(product.category)}', 'CATALOG', {sql_str(product.name[:120] or 'Item')}, 0);"
+            )
+            emit(
+                "INSERT INTO analytics_events "
+                "(id, event_type, user_id, brand_id, product_id, recommendation_id, created_at) "
+                f"VALUES (gen_random_uuid(), 'RECOMMENDATION_GENERATED', '{u.id}'::uuid, "
+                f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{rid}'::uuid, '{ts(when)}'::timestamp);"
             )
 
     # --- reviews (unique product+user)

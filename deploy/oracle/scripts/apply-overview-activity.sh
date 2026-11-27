@@ -32,18 +32,21 @@ if [[ "$user_n" -lt 20 ]]; then
   exit 1
 fi
 
-echo "==> export active products with images"
+echo "==> export active products with brand + purchase URL"
 "${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -At -F'|' -c "
 SELECT p.id,
        p.brand_id,
+       replace(coalesce(b.name,''), '|', ' '),
        replace(coalesce(p.name,''), '|', ' '),
        coalesce((
          SELECT i.image_url FROM product_images i
          WHERE i.product_id = p.id
          ORDER BY i.sort_order ASC
          LIMIT 1
-       ), '')
+       ), ''),
+       coalesce(nullif(p.purchase_url,''), 'https://example.vn/p/' || left(p.id::text, 8))
 FROM products p
+JOIN brands b ON b.id = p.brand_id
 WHERE p.status = 'ACTIVE'
 ORDER BY p.created_at DESC;
 " > /tmp/overview-products.csv
@@ -54,6 +57,13 @@ if [[ "$prod_n" -lt 20 ]]; then
   echo "ERROR: not enough active products" >&2
   exit 1
 fi
+partner_n=$("${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -At -c "
+SELECT COUNT(*) FROM products p
+JOIN brands b ON b.id = p.brand_id
+WHERE p.status='ACTIVE'
+  AND (b.name ILIKE '%XIII%' OR b.name ILIKE 'HOWS%' OR b.name ILIKE '%Hows%');
+" | tr -d '[:space:]')
+echo "    partner_skus=$partner_n"
 
 echo "==> generate SQL"
 python3 deploy/oracle/scripts/seed-overview-activity.py \
@@ -73,11 +83,51 @@ SELECT
   (SELECT COUNT(DISTINCT user_id) FROM user_activity_days WHERE activity_date >= CURRENT_DATE - 30) AS active_30d,
   (SELECT COUNT(*) FROM analytics_events WHERE event_type='RECOMMENDATION_GENERATED') AS consultations,
   (SELECT COUNT(*) FROM analytics_events WHERE event_type='TRY_ON_STARTED') AS try_ons,
+  (SELECT COUNT(*) FROM analytics_events WHERE event_type='PRODUCT_VIEWED') AS views,
+  (SELECT COUNT(*) FROM analytics_events WHERE event_type='BUY_CLICKED') AS buy_clicks,
   (SELECT COUNT(*) FROM brands) AS brands,
   (SELECT COUNT(*) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_total,
   (SELECT COUNT(*) FROM outfit_gallery_images
      WHERE deleted_at IS NULL AND created_at >= NOW() - INTERVAL '7 days') AS gallery_7d,
-  (SELECT COUNT(DISTINCT user_id) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_users;
+  (SELECT COUNT(DISTINCT user_id) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_users,
+  (SELECT COUNT(*) FROM stylist_conversations WHERE title LIKE '%[overview-activity]%') AS stylist,
+  (SELECT COUNT(*) FROM community_posts WHERE share_code LIKE 'oa%') AS seed_posts;
+"
+
+echo "==> partner share (XIII + HOWS) on seeded events"
+"${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -c "
+WITH partners AS (
+  SELECT id FROM brands
+  WHERE name ILIKE '%XIII%' OR name ILIKE 'HOWS%' OR name ILIKE '%Hows%'
+)
+SELECT e.event_type,
+       COUNT(*) FILTER (WHERE e.brand_id IN (SELECT id FROM partners)) AS partner,
+       COUNT(*) AS total,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE e.brand_id IN (SELECT id FROM partners))
+             / NULLIF(COUNT(*),0), 1) AS partner_pct
+FROM analytics_events e
+WHERE e.metadata->>'seed' = 'overview-activity'
+  AND e.event_type IN (
+    'RECOMMENDATION_GENERATED','TRY_ON_STARTED','TRY_ON_GENERATED',
+    'PRODUCT_VIEWED','BUY_CLICKED','OUTFIT_LIKED'
+  )
+GROUP BY e.event_type
+ORDER BY e.event_type;
+"
+
+echo "==> brand portal snapshot (XIII / HOWS)"
+"${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -c "
+SELECT b.name,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='PRODUCT_VIEWED') AS views,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='RECOMMENDATION_GENERATED') AS rec,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='TRY_ON_STARTED') AS try_s,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='TRY_ON_GENERATED') AS try_g,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='BUY_CLICKED') AS buy,
+  (SELECT COUNT(*) FROM analytics_events e WHERE e.brand_id=b.id AND e.event_type='OUTFIT_LIKED') AS likes,
+  (SELECT COUNT(*) FROM brand_leads l WHERE l.brand_id=b.id) AS leads
+FROM brands b
+WHERE b.name ILIKE '%XIII%' OR b.name ILIKE 'HOWS%' OR b.name ILIKE '%Hows%'
+ORDER BY b.name;
 "
 
 echo "==> done"

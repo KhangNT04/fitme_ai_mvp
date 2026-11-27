@@ -1,23 +1,44 @@
 # Admin System Overview activity seed
 
-Fills **Sức khỏe nền tảng** (AI consultations / AI try-on) and **Thư viện ảnh phối đồ** so the live admin dashboard reflects plausible usage.
+Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư viện ảnh phối đồ**, and brand-portal funnels so the live admin + partner dashboards reflect plausible usage — biased toward real partners **XIII Elements** and **HOWS**.
 
 ## How metrics are computed
 
-| Dashboard card | Source |
-|----------------|--------|
+| Dashboard card / metric | Source |
+|-------------------------|--------|
 | Tư vấn AI | `analytics_events.event_type = 'RECOMMENDATION_GENERATED'` |
 | Thử mặc AI | `analytics_events.event_type = 'TRY_ON_STARTED'` |
 | Try-on monitoring “preview đã tạo” | `analytics_events.event_type = 'TRY_ON_GENERATED'` |
 | Tổng ảnh / 7 ngày / user có ảnh | `outfit_gallery_images` (`deleted_at IS NULL`) |
 | Brand / SP chờ duyệt | `brands.status = 'PENDING'`, `products.status = 'PENDING_REVIEW'` |
+| Brand views / CTR | `PRODUCT_VIEWED`, `BUY_CLICKED` |
+| Brand try-on customers / funnel | `TRY_ON_GENERATED` (+ `metadata.brandIds`) · `buy_click_events` · `brand_leads` |
+| Demand insights | `OUTFIT_LIKED` / `OUTFIT_DISLIKED` |
+| Hesitation | `SIZE_COMPARED` / `COLOR_COMPARED` |
+| Stylist chat | `stylist_conversations` / `stylist_messages` (titles tagged `[overview-activity]`) |
+| Community | `community_posts` with `share_code` prefix `oa…` |
 
 > Older `seed-demo-world.py` wrote `demo.try_on` events, which **do not** increment overview AI counters. Prefer this script for overview, or re-apply an updated demo world.
+
+## Partner bias (XIII Elements + HOWS)
+
+Detected by brand **name** at generate time (`XIII…` / `HOWS` / `Hows…`), not hardcoded UUIDs.
+
+| Knob | Approx. value |
+|------|----------------|
+| Partner share of product-linked events | **~68%** (target band 60–75%) |
+| XIII within partner picks | **~43%** (uplift vs ~9% of partner SKU count) |
+| Remaining activity | Other approved brands (Regods, Teelab, …) |
+| Pending moderation | Synthetic *non-partner* brands only |
+
+Prod catalog reference (typical): XIII Elements ≈ 33 active SKUs, HOWS ≈ 318, other brands ≈ 70.
 
 ## Scripts
 
 - [`deploy/oracle/scripts/seed-overview-activity.py`](../deploy/oracle/scripts/seed-overview-activity.py) — generates idempotent SQL (tag `overview-activity`)
 - [`deploy/oracle/scripts/apply-overview-activity.sh`](../deploy/oracle/scripts/apply-overview-activity.sh) — export users/products → generate → `psql`
+
+Products CSV columns: `id|brand_id|brand_name|name|image_url|purchase_url`
 
 ## Apply on Oracle VM
 
@@ -28,16 +49,22 @@ chmod +x deploy/oracle/scripts/apply-overview-activity.sh
 ./deploy/oracle/scripts/apply-overview-activity.sh
 ```
 
-Re-run is safe: it deletes only rows tagged `overview-activity` / `SEED_OVERVIEW` (plus leftover `demo.try_on` events), then re-inserts.
+Re-run is safe: it deletes only rows tagged `overview-activity` / `SEED_OVERVIEW` / `oa*` community share codes / buy clicks with `source_page` containing the tag (plus leftover `demo.try_on` events), then re-inserts. Live catalog and demo-world rows outside that cohort are kept.
 
 ## Design targets (approx., with noise)
 
 Given ~145 users / ~140 active:
 
+- Product views ≈ 287
 - Consultations ≈ 110 (mid 90–130)
 - Try-on started ≈ 50–60 (~35% conversion feel)
 - Try-on generated ≈ 89% of started (not 100%)
+- Buy clicks ≈ 41 (analytics + `buy_click_events`, some confirmed / leads)
 - Gallery ≈ 45–50 photos, ~30+ users, last-7d &lt; total
+- Outfit likes / dislikes ≈ 43 / 14
+- Size / color compares ≈ 19 / 23
+- Stylist conversations ≈ 27 (copy mentions XIII / Hows)
+- Seed community posts ≈ 16 (`oa…` share codes)
 - Pending moderation: ~3 brands, ~14 products (synthetic; live catalog unchanged)
 
 No secrets are required; script reuses existing consumer IDs and product image URLs.

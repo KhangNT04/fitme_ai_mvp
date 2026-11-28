@@ -223,7 +223,8 @@ SELECT
   ROUND(100.0 * COUNT(*) FILTER (WHERE days_7d >= 1 AND try_s > 0)
         / NULLIF(COUNT(*) FILTER (WHERE days_7d >= 1),0), 1) AS wau_tryon_share_pct,
   ROUND(AVG(try_s) FILTER (WHERE days_7d >= 3), 2) AS avg_try_heavy,
-  ROUND(AVG(try_s) FILTER (WHERE days_7d = 1), 2) AS avg_try_light;
+  ROUND(AVG(try_s) FILTER (WHERE days_7d = 1), 2) AS avg_try_light
+FROM j;
 "
 
 echo "==> done"

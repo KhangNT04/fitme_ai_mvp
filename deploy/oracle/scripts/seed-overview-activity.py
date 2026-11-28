@@ -43,7 +43,11 @@ SEED = 20261128
 rng = random.Random(SEED)
 TODAY = date.today()
 SEED_TAG = "overview-activity"
+# Internal-only markers (never put SEED_TAG in user-visible name/title/caption/email).
+CATALOG_KEY = f"seed:{SEED_TAG}"
 SOURCE_PAGE = f"/discover#{SEED_TAG}"
+SEED_NS = uuid.uuid5(uuid.NAMESPACE_DNS, f"fitme.{SEED_TAG}")
+SHARE_CODE_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789"
 
 # Approximate targets given ~145 users / ~141 active (with market noise).
 TARGET_VIEWS = 287
@@ -60,13 +64,63 @@ TARGET_SIZE_COMPARE = 19
 TARGET_COLOR_COMPARE = 23
 TARGET_STYLIST = 27
 TARGET_COMMUNITY_POSTS = 16
-PENDING_BRANDS = 3
 PENDING_PRODUCTS = 14
 
 # Partner share of product-linked activity (within 60–75%).
 PARTNER_SHARE = 0.68
 # Within partner picks: uplift XIII vs tiny catalog share (~9% of partner SKUs).
 XIII_WITHIN_PARTNER = 0.43
+
+# Synthetic pending brands — production-real display fields; idempotent via catalog_key + fixed UUIDs.
+PENDING_BRAND_DEFS = [
+    {
+        "key": "lane-atelier",
+        "name": "Lane Atelier",
+        "description": (
+            "Thương hiệu thời trang tối giản tại TP.HCM — linen, cotton dày và form "
+            "công sở nhẹ cho nữ văn phòng 25–35."
+        ),
+        "email": "hello@laneatelier.vn",
+        "phone": "02873001248",
+        "website": "https://laneatelier.vn",
+        "instagram": "https://instagram.com/laneatelier.vn",
+    },
+    {
+        "key": "pho-cotton",
+        "name": "Phố Cotton",
+        "description": (
+            "Local brand áo thun & denim streetwear từ Đà Nẵng. Cotton 220gsm, "
+            "in DTG, giao hàng toàn quốc."
+        ),
+        "email": "lienhe@phocotton.com",
+        "phone": "02363771209",
+        "website": "https://phocotton.com",
+        "instagram": "https://instagram.com/phocotton.dn",
+    },
+    {
+        "key": "may-softwear",
+        "name": "Mây Softwear",
+        "description": (
+            "Đồ mặc nhà và athleisure nữ — vải modal/spandex mềm, thiết kế tại Hà Nội, "
+            "tập trung fit thoải mái cả ngày."
+        ),
+        "email": "studio@maysoftwear.vn",
+        "phone": "02473009831",
+        "website": "https://maysoftwear.vn",
+        "instagram": "https://instagram.com/maysoftwear",
+    },
+]
+
+
+def seed_uuid(kind: str, index: int | str = 0) -> str:
+    """Deterministic UUID for idempotent wipe/re-insert without visible name tags."""
+    return str(uuid.uuid5(SEED_NS, f"{kind}:{index}"))
+
+
+def seed_share_code(index: int) -> str:
+    """Natural-looking 10-char share code (same alphabet as CommunityService)."""
+    local = random.Random(SEED ^ (index * 0x9E3779B9))
+    return "".join(local.choice(SHARE_CODE_ALPHABET) for _ in range(10))
 
 
 @dataclass
@@ -251,32 +305,60 @@ def main() -> None:
         emit("-- WARNING: no XIII/HOWS products detected by brand_name; falling back to uniform picks")
     emit("BEGIN;")
 
+    stylist_ids_sql = ", ".join(f"'{seed_uuid('stylist', i)}'::uuid" for i in range(TARGET_STYLIST))
+    community_ids_sql = ", ".join(
+        f"'{seed_uuid('community', i)}'::uuid" for i in range(TARGET_COMMUNITY_POSTS)
+    )
+    pending_brand_ids = [seed_uuid("brand", b["key"]) for b in PENDING_BRAND_DEFS]
+    pending_brand_ids_sql = ", ".join(f"'{bid}'::uuid" for bid in pending_brand_ids)
+
     # --- wipe previous overview-activity cohort only
+    # Markers: catalog_key, metadata.seed, source_page hash, #seed= URL fragment,
+    # deterministic UUIDs. Also wipe legacy name/title/caption/[tag] and oa* share codes.
     emit(
         f"""
 DELETE FROM community_post_likes
 WHERE post_id IN (
   SELECT id FROM community_posts
-  WHERE share_code LIKE 'oa%' OR title LIKE '%[{SEED_TAG}]%' OR caption LIKE '%[{SEED_TAG}]%'
+  WHERE id IN ({community_ids_sql})
+     OR share_code LIKE 'oa%'
+     OR title LIKE '%[{SEED_TAG}]%'
+     OR caption LIKE '%[{SEED_TAG}]%'
+     OR image_url LIKE '%#seed={SEED_TAG}%'
 );
 DELETE FROM community_post_saves
 WHERE post_id IN (
   SELECT id FROM community_posts
-  WHERE share_code LIKE 'oa%' OR title LIKE '%[{SEED_TAG}]%' OR caption LIKE '%[{SEED_TAG}]%'
+  WHERE id IN ({community_ids_sql})
+     OR share_code LIKE 'oa%'
+     OR title LIKE '%[{SEED_TAG}]%'
+     OR caption LIKE '%[{SEED_TAG}]%'
+     OR image_url LIKE '%#seed={SEED_TAG}%'
 );
 DELETE FROM community_comments
 WHERE post_id IN (
   SELECT id FROM community_posts
-  WHERE share_code LIKE 'oa%' OR title LIKE '%[{SEED_TAG}]%' OR caption LIKE '%[{SEED_TAG}]%'
+  WHERE id IN ({community_ids_sql})
+     OR share_code LIKE 'oa%'
+     OR title LIKE '%[{SEED_TAG}]%'
+     OR caption LIKE '%[{SEED_TAG}]%'
+     OR image_url LIKE '%#seed={SEED_TAG}%'
 );
 DELETE FROM community_posts
-WHERE share_code LIKE 'oa%' OR title LIKE '%[{SEED_TAG}]%' OR caption LIKE '%[{SEED_TAG}]%';
+WHERE id IN ({community_ids_sql})
+   OR share_code LIKE 'oa%'
+   OR title LIKE '%[{SEED_TAG}]%'
+   OR caption LIKE '%[{SEED_TAG}]%'
+   OR image_url LIKE '%#seed={SEED_TAG}%';
 
 DELETE FROM stylist_messages
-WHERE conversation_id IN (
-  SELECT id FROM stylist_conversations WHERE title LIKE '%[{SEED_TAG}]%'
-);
-DELETE FROM stylist_conversations WHERE title LIKE '%[{SEED_TAG}]%';
+WHERE conversation_id IN ({stylist_ids_sql})
+   OR conversation_id IN (
+        SELECT id FROM stylist_conversations WHERE title LIKE '%[{SEED_TAG}]%'
+   );
+DELETE FROM stylist_conversations
+WHERE id IN ({stylist_ids_sql})
+   OR title LIKE '%[{SEED_TAG}]%';
 
 DELETE FROM brand_leads
 WHERE buy_click_event_id IN (
@@ -288,9 +370,28 @@ DELETE FROM outfit_gallery_images
 WHERE preview_source = 'SEED_OVERVIEW'
    OR image_url LIKE '%#seed={SEED_TAG}%';
 
+-- recommendations linked to this seed (via analytics) + legacy title tags
+DELETE FROM recommendation_items
+WHERE recommendation_id IN (
+  SELECT recommendation_id FROM analytics_events
+  WHERE metadata->>'seed' = '{SEED_TAG}' AND recommendation_id IS NOT NULL
+  UNION
+  SELECT id FROM recommendations WHERE title LIKE '%[{SEED_TAG}]%'
+);
+DELETE FROM recommendations
+WHERE id IN (
+  SELECT recommendation_id FROM analytics_events
+  WHERE metadata->>'seed' = '{SEED_TAG}' AND recommendation_id IS NOT NULL
+)
+OR title LIKE '%[{SEED_TAG}]%';
+
 UPDATE try_on_requests
 SET preview_generation_id = NULL
-WHERE occasion = '[{SEED_TAG}]'
+WHERE id IN (
+        SELECT try_on_request_id FROM analytics_events
+        WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
+   )
+   OR occasion = '[{SEED_TAG}]'
    OR preview_generation_id IN (
         SELECT id FROM preview_generations
         WHERE error_message LIKE '%[{SEED_TAG}]%'
@@ -301,74 +402,94 @@ DELETE FROM preview_generations
 WHERE error_message LIKE '%[{SEED_TAG}]%'
    OR preview_image_url LIKE '%#seed={SEED_TAG}%'
    OR try_on_request_id IN (
+        SELECT try_on_request_id FROM analytics_events
+        WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
+   )
+   OR try_on_request_id IN (
         SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
    );
+
+DELETE FROM try_on_items
+WHERE try_on_request_id IN (
+  SELECT try_on_request_id FROM analytics_events
+  WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
+  UNION
+  SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
+  UNION
+  SELECT try_on_request_id FROM preview_generations
+  WHERE preview_image_url LIKE '%#seed={SEED_TAG}%'
+);
+DELETE FROM try_on_requests
+WHERE id IN (
+  SELECT try_on_request_id FROM analytics_events
+  WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
+)
+OR occasion = '[{SEED_TAG}]'
+OR id IN (
+  SELECT try_on_request_id FROM preview_generations
+  WHERE preview_image_url LIKE '%#seed={SEED_TAG}%'
+);
 
 DELETE FROM analytics_events
 WHERE metadata->>'seed' = '{SEED_TAG}'
    OR event_type = 'demo.try_on';
 
-DELETE FROM recommendation_items
-WHERE recommendation_id IN (
-  SELECT id FROM recommendations WHERE title LIKE '%[{SEED_TAG}]%'
-);
-DELETE FROM recommendations WHERE title LIKE '%[{SEED_TAG}]%';
-
-DELETE FROM try_on_items
-WHERE try_on_request_id IN (
-  SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
-);
-DELETE FROM try_on_requests WHERE occasion = '[{SEED_TAG}]';
-
 DELETE FROM product_images
 WHERE product_id IN (
-  SELECT id FROM products WHERE name LIKE '%[{SEED_TAG}]%'
+  SELECT id FROM products
+  WHERE brand_id IN ({pending_brand_ids_sql})
+     OR name LIKE '%[{SEED_TAG}]%'
+     OR purchase_url LIKE '%#seed={SEED_TAG}%'
 );
-DELETE FROM products WHERE name LIKE '%[{SEED_TAG}]%';
-DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
+DELETE FROM products
+WHERE brand_id IN ({pending_brand_ids_sql})
+   OR name LIKE '%[{SEED_TAG}]%'
+   OR purchase_url LIKE '%#seed={SEED_TAG}%';
+DELETE FROM brands
+WHERE id IN ({pending_brand_ids_sql})
+   OR catalog_key = '{CATALOG_KEY}'
+   OR catalog_key LIKE '{CATALOG_KEY}:%'
+   OR name LIKE '%[{SEED_TAG}]%';
 """
     )
 
     # --- pending moderation queue (synthetic non-partner brands)
-    pending_brand_ids: list[str] = []
-    brand_names = [
-        "Lane Atelier",
-        "Phố Cotton Co.",
-        "Mây Softwear",
-    ]
-    for i in range(PENDING_BRANDS):
-        bid = str(uuid.uuid4())
-        pending_brand_ids.append(bid)
+    for i, brand in enumerate(PENDING_BRAND_DEFS):
+        bid = pending_brand_ids[i]
         created = TODAY - timedelta(days=rng.randint(1, 9))
         emit(
             "INSERT INTO brands "
-            "(id, name, description, contact_email, status, created_at, updated_at) "
-            f"VALUES ('{bid}'::uuid, {sql_str(brand_names[i] + f' [{SEED_TAG}]')}, "
-            f"{sql_str('Hồ sơ brand chờ duyệt — seed overview')}, "
-            f"{sql_str(f'pending.brand{i+1}@example.vn')}, 'PENDING', "
+            "(id, name, description, website_url, instagram_url, contact_email, contact_phone, "
+            "status, catalog_key, catalog_managed, created_at, updated_at) "
+            f"VALUES ('{bid}'::uuid, {sql_str(brand['name'])}, "
+            f"{sql_str(brand['description'])}, "
+            f"{sql_str(brand['website'])}, {sql_str(brand['instagram'])}, "
+            f"{sql_str(brand['email'])}, {sql_str(brand['phone'])}, 'PENDING', "
+            f"{sql_str(CATALOG_KEY)}, FALSE, "
             f"'{ts(created)}'::timestamp, '{ts(created)}'::timestamp);"
         )
 
-    pending_product_names = [
-        "Áo thun essentials",
-        "Quần jean ống rộng",
-        "Áo sơ mi linen",
-        "Chân váy midi",
-        "Áo khoác nhẹ",
-        "Quần short kaki",
-        "Đầm suông cotton",
-        "Áo polo basic",
-        "Quần Tây slim",
-        "Áo cardigan mỏng",
-        "Chân váy chữ A",
-        "Áo blouse công sở",
-        "Quần jogger",
-        "Áo len cổ tròn",
-        "Set đồ đi làm",
-        "Áo crop denim",
+    pending_product_defs = [
+        ("Áo thun essentials", "Áo thun", "Cotton 220gsm, form regular, cổ tròn."),
+        ("Quần jean ống rộng", "Quần jean", "Denim wash nhẹ, ống rộng, lưng cao."),
+        ("Áo sơ mi linen", "Áo sơ mi", "Linen pha, tay dài, phù hợp công sở nhẹ."),
+        ("Chân váy midi", "Đầm", "Váy midi chữ A, lưng thun ẩn."),
+        ("Áo khoác nhẹ", "Áo khoác", "Khoác gió mỏng, túi kéo hai bên."),
+        ("Quần short kaki", "Quần short", "Kaki stretch, dài trên gối."),
+        ("Đầm suông cotton", "Đầm", "Đầm suông một màu, túi hộp."),
+        ("Áo polo basic", "Áo thun", "Polo piqué, bo cổ dệt."),
+        ("Quần Tây slim", "Quần Tây", "Quần âu slim, ly trước nhẹ."),
+        ("Áo cardigan mỏng", "Áo khoác", "Cardigan len mỏng, cài khuy."),
+        ("Chân váy chữ A", "Đầm", "Chân váy chữ A ngang gối, khóa sau."),
+        ("Áo blouse công sở", "Áo sơ mi", "Blouse cổ V, tay lỡ, vải mềm."),
+        ("Quần jogger", "Quần jogger", "Jogger nỉ cotton, bo gấu."),
+        ("Áo len cổ tròn", "Áo len", "Len cotton cổ tròn, dệt gân."),
+        ("Set đồ đi làm", "Set đồ", "Áo sơ mi + quần âu phối sẵn."),
+        ("Áo crop denim", "Áo khoác", "Áo khoác denim crop, wash xanh nhạt."),
     ]
+    brand_slug = {pending_brand_ids[i]: b["website"].rstrip("/") for i, b in enumerate(PENDING_BRAND_DEFS)}
     for i in range(PENDING_PRODUCTS):
-        pid = str(uuid.uuid4())
+        pid = seed_uuid("product", i)
         brand_id = pending_brand_ids[i % len(pending_brand_ids)]
         created = TODAY - timedelta(days=rng.randint(0, 6))
         price = int(
@@ -376,16 +497,19 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
             + rng.randint(-7000, 9000)
         )
         src = rng.choice(other or products)
+        pname, category, pdesc = pending_product_defs[i % len(pending_product_defs)]
+        slug = f"sp-{i + 1:02d}"
+        purchase = f"{brand_slug[brand_id]}/san-pham/{slug}"
         emit(
             "INSERT INTO products "
             "(id, brand_id, name, description, category, price, currency, status, "
             "purchase_url, stock_status, ai_try_on_eligible, created_at, updated_at) "
             f"VALUES ('{pid}'::uuid, '{brand_id}'::uuid, "
-            f"{sql_str(pending_product_names[i % len(pending_product_names)] + f' [{SEED_TAG}]')}, "
-            f"{sql_str('Sản phẩm chờ duyệt moderation')}, "
-            f"{sql_str(rng.choice(['Áo thun', 'Quần jean', 'Áo sơ mi', 'Đầm', 'Áo khoác']))}, "
+            f"{sql_str(pname)}, "
+            f"{sql_str(pdesc)}, "
+            f"{sql_str(category)}, "
             f"{price}, 'VND', 'PENDING_REVIEW', "
-            f"{sql_str('https://example.vn/pending/' + pid[:8])}, 'IN_STOCK', FALSE, "
+            f"{sql_str(purchase)}, 'IN_STOCK', FALSE, "
             f"'{ts(created)}'::timestamp, '{ts(created)}'::timestamp);"
         )
         emit(
@@ -436,7 +560,7 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
             "INSERT INTO recommendations "
             "(id, user_id, title, style_label, confidence, status, saved, stylist_source, created_at) "
             f"VALUES ('{rid}'::uuid, '{u.id}'::uuid, "
-            f"{sql_str(rng.choice(titles) + f' [{SEED_TAG}]')}, "
+            f"{sql_str(rng.choice(titles))}, "
             f"{sql_str(style)}, "
             f"'{rng.choice(['HIGH', 'MEDIUM', 'MEDIUM', 'LOW'])}', 'GENERATED', "
             f"{'TRUE' if rng.random() < 0.18 else 'FALSE'}, 'RULES', "
@@ -496,10 +620,11 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
         preview_id = str(uuid.uuid4())
         succeed = generated < success_target and (started >= fail_target or rng.random() < TRY_SUCCESS_RATE)
         status = "COMPLETED" if succeed else "FAILED"
+        occasion = rng.choice(["Đi cafe", "Đi học", "Cuối tuần", "Đi làm", "Dạo phố", "Hẹn nhẹ"])
         emit(
             "INSERT INTO try_on_requests "
             "(id, user_id, occasion, preferred_fit, status, saved, preview_mode, created_at, updated_at) "
-            f"VALUES ('{tid}'::uuid, '{u.id}'::uuid, {sql_str('[' + SEED_TAG + ']')}, "
+            f"VALUES ('{tid}'::uuid, '{u.id}'::uuid, {sql_str(occasion)}, "
             f"'{rng.choice(['SLIM', 'REGULAR', 'RELAXED', 'OVERSIZE'])}', '{status}', FALSE, "
             f"'OUTFIT_BOARD_ONLY', '{ts(day)}'::timestamp, '{ts(day)}'::timestamp);"
         )
@@ -567,7 +692,7 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
                 "(id, try_on_request_id, preview_type, status, error_message, disclaimer, "
                 "preview_source, created_at, updated_at) "
                 f"VALUES ('{preview_id}'::uuid, '{tid}'::uuid, 'OUTFIT_BOARD', 'FAILED', "
-                f"{sql_str(f'VTON timeout [{SEED_TAG}]')}, "
+                f"{sql_str('VTON timeout — model queue saturated')}, "
                 f"{sql_str('Ảnh minh họa bằng AI, dùng để tham khảo.')}, 'PRODUCT', "
                 f"'{ts(day)}'::timestamp, '{ts(day)}'::timestamp);"
             )
@@ -587,7 +712,8 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
                 "INSERT INTO try_on_requests "
                 "(id, user_id, occasion, preferred_fit, status, saved, preview_mode, "
                 "preview_generation_id, created_at, updated_at) "
-                f"VALUES ('{tid}'::uuid, '{u.id}'::uuid, {sql_str('[' + SEED_TAG + ']')}, "
+                f"VALUES ('{tid}'::uuid, '{u.id}'::uuid, "
+                f"{sql_str(rng.choice(['Đi cafe', 'Cuối tuần', 'Đi học']))}, "
                 f"'REGULAR', 'COMPLETED', TRUE, 'OUTFIT_BOARD_ONLY', NULL, "
                 f"'{ts(day)}'::timestamp, '{ts(day)}'::timestamp);"
             )
@@ -609,22 +735,23 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
                 f"UPDATE try_on_requests SET preview_generation_id = '{preview_id}'::uuid, saved = TRUE "
                 f"WHERE id = '{tid}'::uuid;"
             )
-            if rng.random() < 0.35:
-                emit(
-                    "INSERT INTO analytics_events "
-                    "(id, event_type, user_id, brand_id, product_id, try_on_request_id, metadata, created_at) "
-                    f"VALUES (gen_random_uuid(), 'TRY_ON_STARTED', '{u.id}'::uuid, "
-                    f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{tid}'::uuid, "
-                    f"{meta({'kind': 'gallery_fill_start'})}, '{ts(day)}'::timestamp);"
-                )
-                emit(
-                    "INSERT INTO analytics_events "
-                    "(id, event_type, user_id, brand_id, product_id, try_on_request_id, metadata, created_at) "
-                    f"VALUES (gen_random_uuid(), 'TRY_ON_GENERATED', '{u.id}'::uuid, "
-                    f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{tid}'::uuid, "
-                    f"{meta({'kind': 'gallery_fill_gen', 'brandIds': [product.brand_id], 'productIds': [product.id]})}, "
-                    f"'{ts(day)}'::timestamp);"
-                )
+            # Always tag gallery-fill try-ons in analytics so wipe can find them without
+            # putting SEED_TAG into the visible occasion field.
+            emit(
+                "INSERT INTO analytics_events "
+                "(id, event_type, user_id, brand_id, product_id, try_on_request_id, metadata, created_at) "
+                f"VALUES (gen_random_uuid(), 'TRY_ON_STARTED', '{u.id}'::uuid, "
+                f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{tid}'::uuid, "
+                f"{meta({'kind': 'gallery_fill_start'})}, '{ts(day)}'::timestamp);"
+            )
+            emit(
+                "INSERT INTO analytics_events "
+                "(id, event_type, user_id, brand_id, product_id, try_on_request_id, metadata, created_at) "
+                f"VALUES (gen_random_uuid(), 'TRY_ON_GENERATED', '{u.id}'::uuid, "
+                f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{tid}'::uuid, "
+                f"{meta({'kind': 'gallery_fill_gen', 'brandIds': [product.brand_id], 'productIds': [product.id]})}, "
+                f"'{ts(day)}'::timestamp);"
+            )
             completed_tryons.append((u, tid, product, day))
             gallery_plan.append((u, tid, preview_id, product, day, True))
 
@@ -656,7 +783,7 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
             "(id, user_id, try_on_request_id, preview_generation_id, image_url, preview_source, "
             "product_ids, created_at) "
             f"VALUES ('{gid}'::uuid, '{u.id}'::uuid, '{tid}'::uuid, '{preview_id}'::uuid, "
-            f"{sql_str(product.image_url + f'#seed={SEED_TAG}')}, 'SEED_OVERVIEW', "
+            f"{sql_str(product.image_url + f'#seed={SEED_TAG}')}, 'PRODUCT', "
             f"{sql_str(product.id)}, '{ts(day)}'::timestamp);"
         )
         emit(f"UPDATE try_on_requests SET saved = TRUE WHERE id = '{tid}'::uuid;")
@@ -809,19 +936,19 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
     for i in range(TARGET_STYLIST):
         u = consult_users[i % len(consult_users)]
         day = jitter_day(u, 30)
-        cid = str(uuid.uuid4())
+        cid = seed_uuid("stylist", i)
         prompt, reply = stylist_prompts[i % len(stylist_prompts)]
-        # Bias titles toward partners ~68%
+        # Bias titles toward partners ~68% (no seed marker in display title)
         if rng.random() < PARTNER_SHARE:
             title = rng.choice(
                 [
-                    f"Chat XIII / Hows [{SEED_TAG}]",
-                    f"Tư vấn Hows [{SEED_TAG}]",
-                    f"Look XIII Elements [{SEED_TAG}]",
+                    "Chat XIII / Hows",
+                    "Tư vấn Hows",
+                    "Look XIII Elements",
                 ]
             )
         else:
-            title = f"Tư vấn outfit [{SEED_TAG}]"
+            title = "Tư vấn outfit"
         t0 = ts(day, hour=rng.randint(9, 20))
         emit(
             "INSERT INTO stylist_conversations (id, user_id, title, created_at, updated_at) "
@@ -839,27 +966,27 @@ DELETE FROM brands WHERE name LIKE '%[{SEED_TAG}]%';
             f"'{t0}'::timestamptz);"
         )
 
-    # --- Community posts from gallery (partner-biased captions)
+    # --- Community posts from gallery (partner-biased captions; no seed marker in copy)
     captions = [
-        f"Set XIII Elements hôm nay [{SEED_TAG}]",
-        f"Hows tee + jean — ổn hơn mình nghĩ [{SEED_TAG}]",
-        f"Mix partner brand trên FitMe [{SEED_TAG}]",
-        f"Streetwear tối giản cuối tuần [{SEED_TAG}]",
-        f"Thử Hows basic logo [{SEED_TAG}]",
-        f"Look denim XIII Elements [{SEED_TAG}]",
+        "Set XIII Elements hôm nay",
+        "Hows tee + jean — ổn hơn mình nghĩ",
+        "Mix partner brand trên FitMe",
+        "Streetwear tối giản cuối tuần",
+        "Thử Hows basic logo",
+        "Look denim XIII Elements",
     ]
     post_src = gallery_rows[:]
     rng.shuffle(post_src)
     # Prefer partner gallery rows
     post_src.sort(key=lambda r: 0 if r[3].partner else 1)
     for i, (u, tid, _preview, product, day, gid) in enumerate(post_src[:TARGET_COMMUNITY_POSTS]):
-        post_id = str(uuid.uuid4())
-        share = f"oa{SEED % 10000:04d}{i:04d}"
+        post_id = seed_uuid("community", i)
+        share = seed_share_code(i)
         likes = rng.randint(3, 27)
         views = likes * rng.randint(5, 11) + rng.randint(12, 70)
         caption = captions[i % len(captions)]
         if product.partner is None and rng.random() < 0.5:
-            caption = f"Outfit thường ngày [{SEED_TAG}]"
+            caption = "Outfit thường ngày"
         emit(
             "INSERT INTO community_posts "
             "(id, user_id, gallery_image_id, try_on_request_id, share_code, title, caption, "
@@ -909,11 +1036,12 @@ SELECT
   (SELECT COUNT(*) FROM analytics_events WHERE event_type='PRODUCT_VIEWED') AS views,
   (SELECT COUNT(*) FROM analytics_events WHERE event_type='BUY_CLICKED') AS buy_clicked,
   (SELECT COUNT(*) FROM analytics_events WHERE event_type='OUTFIT_LIKED') AS likes,
-  (SELECT COUNT(*) FROM stylist_conversations WHERE title LIKE '%[{SEED_TAG}]%') AS stylist,
-  (SELECT COUNT(*) FROM community_posts WHERE share_code LIKE 'oa%') AS seed_posts,
+  (SELECT COUNT(*) FROM stylist_conversations WHERE id IN ({stylist_ids_sql})) AS stylist,
+  (SELECT COUNT(*) FROM community_posts WHERE id IN ({community_ids_sql})) AS seed_posts,
   (SELECT COUNT(*) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_total,
   (SELECT COUNT(*) FROM brands WHERE status='PENDING') AS pending_brands,
-  (SELECT COUNT(*) FROM products WHERE status='PENDING_REVIEW') AS pending_products;
+  (SELECT COUNT(*) FROM products WHERE status='PENDING_REVIEW') AS pending_products,
+  (SELECT COUNT(*) FROM brands WHERE catalog_key = '{CATALOG_KEY}') AS seed_pending_brands;
 
 -- partner share of seeded analytics (metadata seed tag)
 SELECT event_type,

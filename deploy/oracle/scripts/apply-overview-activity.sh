@@ -90,8 +90,10 @@ SELECT
   (SELECT COUNT(*) FROM outfit_gallery_images
      WHERE deleted_at IS NULL AND created_at >= NOW() - INTERVAL '7 days') AS gallery_7d,
   (SELECT COUNT(DISTINCT user_id) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_users,
-  (SELECT COUNT(*) FROM stylist_conversations WHERE title LIKE '%[overview-activity]%') AS stylist,
-  (SELECT COUNT(*) FROM community_posts WHERE share_code LIKE 'oa%') AS seed_posts;
+  (SELECT COUNT(*) FROM brands WHERE catalog_key = 'seed:overview-activity') AS seed_pending_brands,
+  (SELECT COUNT(*) FROM stylist_conversations) AS stylist_total,
+  (SELECT name || ' <' || contact_email || '>' FROM brands
+     WHERE catalog_key = 'seed:overview-activity' ORDER BY name LIMIT 1) AS sample_pending;
 "
 
 echo "==> partner share (XIII + HOWS) on seeded events"

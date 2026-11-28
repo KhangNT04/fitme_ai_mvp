@@ -15,8 +15,8 @@ Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư việ
 | Brand try-on customers / funnel | `TRY_ON_GENERATED` (+ `metadata.brandIds`) · `buy_click_events` · `brand_leads` |
 | Demand insights | `OUTFIT_LIKED` / `OUTFIT_DISLIKED` |
 | Hesitation | `SIZE_COMPARED` / `COLOR_COMPARED` |
-| Stylist chat | `stylist_conversations` / `stylist_messages` (titles tagged `[overview-activity]`) |
-| Community | `community_posts` with `share_code` prefix `oa…` |
+| Stylist chat | `stylist_conversations` / `stylist_messages` (deterministic seed UUIDs) |
+| Community | `community_posts` (deterministic seed UUIDs; natural share codes) |
 
 > Older `seed-demo-world.py` wrote `demo.try_on` events, which **do not** increment overview AI counters. Prefer this script for overview, or re-apply an updated demo world.
 
@@ -49,7 +49,17 @@ chmod +x deploy/oracle/scripts/apply-overview-activity.sh
 ./deploy/oracle/scripts/apply-overview-activity.sh
 ```
 
-Re-run is safe: it deletes only rows tagged `overview-activity` / `SEED_OVERVIEW` / `oa*` community share codes / buy clicks with `source_page` containing the tag (plus leftover `demo.try_on` events), then re-inserts. Live catalog and demo-world rows outside that cohort are kept.
+Re-run is safe: it deletes only the overview-activity cohort, then re-inserts. Markers stay **out of user-visible names/emails/captions**:
+
+- Brands: `catalog_key = seed:overview-activity` (+ fixed UUIDs)
+- Analytics / buy clicks: `metadata.seed` / `source_page` hash fragment
+- Gallery / previews / community images: `#seed=overview-activity` URL fragment
+- Stylist / community rows: deterministic UUIDs
+- Legacy cleanup still matches old `[overview-activity]` name/title tags, `SEED_OVERVIEW`, and `oa*` share codes
+
+Live catalog and demo-world rows outside that cohort are kept.
+
+Pending brands use realistic Vietnamese fashion names/emails (e.g. `Lane Atelier` / `hello@laneatelier.vn`) — never `example.vn` or `[overview-activity]` in the display name.
 
 ## Design targets (approx., with noise)
 
@@ -64,7 +74,7 @@ Given ~145 users / ~140 active:
 - Outfit likes / dislikes ≈ 43 / 14
 - Size / color compares ≈ 19 / 23
 - Stylist conversations ≈ 27 (copy mentions XIII / Hows)
-- Seed community posts ≈ 16 (`oa…` share codes)
+- Seed community posts ≈ 16 (natural share codes; wiped via fixed UUIDs)
 - Pending moderation: ~3 brands, ~14 products (synthetic; live catalog unchanged)
 
 No secrets are required; script reuses existing consumer IDs and product image URLs.

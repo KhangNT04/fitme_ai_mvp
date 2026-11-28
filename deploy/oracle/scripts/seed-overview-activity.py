@@ -56,7 +56,7 @@ SHARE_CODE_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789"
 
 # Traffic / growth series (matches historical demo-world ramp, continues through TODAY).
 TRAFFIC_START = date(2026, 9, 15)
-VISITOR_POOL = 980
+VISITOR_POOL = 1400
 RECENT_SIGNUP_USERS = 18
 
 # Approximate targets given ~145–165 users / ~140+ active (with market noise).
@@ -677,8 +677,8 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         visitors_by_day[day] = n_visitors
         returning = [v for v, first in visitor_first.items() if first < day]
         chosen: list[str] = []
-        # Daily mix ~30–45% returning → 30d ≥2-day share lands roughly ~18–30%.
-        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.30, 0.45))))
+        # Daily mix ~18–32% returning → 30d ≥2-day share lands roughly ~20–35%.
+        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.18, 0.32))))
         if want_return:
             # Prefer visitors seen in the last ~3 weeks when possible.
             recent = [v for v in returning if (day - visitor_first[v]).days <= 21]

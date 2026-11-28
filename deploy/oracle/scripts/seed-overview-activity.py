@@ -437,6 +437,7 @@ WHERE id IN ({pending_brand_ids_sql})
     for i, brand in enumerate(PENDING_BRAND_DEFS):
         bid = pending_brand_ids[i]
         created = TODAY - timedelta(days=rng.randint(1, 9))
+        brand_catalog_key = f"{CATALOG_KEY}:{brand['key']}"
         emit(
             "INSERT INTO brands "
             "(id, name, description, website_url, instagram_url, contact_email, contact_phone, "
@@ -445,7 +446,7 @@ WHERE id IN ({pending_brand_ids_sql})
             f"{sql_str(brand['description'])}, "
             f"{sql_str(brand['website'])}, {sql_str(brand['instagram'])}, "
             f"{sql_str(brand['email'])}, {sql_str(brand['phone'])}, 'PENDING', "
-            f"{sql_str(CATALOG_KEY)}, FALSE, "
+            f"{sql_str(brand_catalog_key)}, FALSE, "
             f"'{ts(created)}'::timestamp, '{ts(created)}'::timestamp);"
         )
 
@@ -1021,7 +1022,7 @@ SELECT
   (SELECT COUNT(*) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_total,
   (SELECT COUNT(*) FROM brands WHERE status='PENDING') AS pending_brands,
   (SELECT COUNT(*) FROM products WHERE status='PENDING_REVIEW') AS pending_products,
-  (SELECT COUNT(*) FROM brands WHERE catalog_key = '{CATALOG_KEY}') AS seed_pending_brands;
+  (SELECT COUNT(*) FROM brands WHERE catalog_key LIKE '{CATALOG_KEY}%') AS seed_pending_brands;
 
 -- partner share of seeded analytics (metadata seed tag)
 SELECT event_type,

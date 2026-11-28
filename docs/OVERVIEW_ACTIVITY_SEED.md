@@ -51,7 +51,7 @@ chmod +x deploy/oracle/scripts/apply-overview-activity.sh
 
 Re-run is safe: it deletes only the overview-activity cohort, then re-inserts. Markers stay **out of user-visible names/emails/captions**:
 
-- Brands: `catalog_key = seed:overview-activity` (+ fixed UUIDs)
+- Brands: `catalog_key = seed:overview-activity:<slug>` (+ fixed UUIDs)
 - Analytics / buy clicks: `metadata.seed` / `source_page` hash fragment
 - Gallery / previews / community images: `#seed=overview-activity` URL fragment
 - Stylist / community rows: deterministic UUIDs

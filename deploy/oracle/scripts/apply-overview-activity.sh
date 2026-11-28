@@ -193,4 +193,37 @@ SELECT
      WHERE catalog_key LIKE 'seed:overview-activity%' ORDER BY name LIMIT 1) AS sample_pending;
 "
 
+echo "==> active users × try-on coherence (power vs light)"
+"${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -c "
+WITH act AS (
+  SELECT a.user_id,
+         COUNT(*) FILTER (WHERE a.activity_date >= CURRENT_DATE - 6) AS days_7d,
+         COUNT(*) FILTER (WHERE a.activity_date >= CURRENT_DATE - 29) AS days_30d
+  FROM user_activity_days a
+  JOIN user_accounts u ON u.id = a.user_id AND u.role = 'USER'
+  GROUP BY a.user_id
+),
+eng AS (
+  SELECT user_id,
+         COUNT(*) FILTER (WHERE event_type = 'PRODUCT_VIEWED') AS views,
+         COUNT(*) FILTER (WHERE event_type = 'RECOMMENDATION_GENERATED') AS recs,
+         COUNT(*) FILTER (WHERE event_type = 'TRY_ON_STARTED') AS try_s
+  FROM analytics_events
+  WHERE user_id IS NOT NULL
+  GROUP BY user_id
+),
+j AS (
+  SELECT a.*, COALESCE(e.views,0) AS views, COALESCE(e.recs,0) AS recs, COALESCE(e.try_s,0) AS try_s
+  FROM act a LEFT JOIN eng e ON e.user_id = a.user_id
+)
+SELECT
+  COUNT(*) FILTER (WHERE days_7d >= 3) AS wau_heavy,
+  COUNT(*) FILTER (WHERE days_7d >= 3 AND try_s = 0) AS heavy_no_tryon,
+  COUNT(*) FILTER (WHERE days_7d >= 3 AND views = 0 AND recs = 0 AND try_s = 0) AS heavy_zero_eng,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE days_7d >= 1 AND try_s > 0)
+        / NULLIF(COUNT(*) FILTER (WHERE days_7d >= 1),0), 1) AS wau_tryon_share_pct,
+  ROUND(AVG(try_s) FILTER (WHERE days_7d >= 3), 2) AS avg_try_heavy,
+  ROUND(AVG(try_s) FILTER (WHERE days_7d = 1), 2) AS avg_try_light;
+"
+
 echo "==> done"

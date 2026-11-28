@@ -18,6 +18,11 @@ across other approved brands. Pending moderation stays on synthetic non-partner 
 Also rebuilds traffic + daily activity through “today” (Asia/Ho_Chi_Minh) so admin charts do
 not cliff to zero after the last demo-world apply. Soft recent signups fill registration gaps.
 
+Engagement is activity-weighted: sticky DAU/WAU users get a denser views → consult → try-on →
+gallery/buy funnel; quiet actives stay sparse. Same apply re-syncs analytics, try-ons, gallery,
+activity days, site_visits, brand leads, stylist, and community so Overview/Traffic/Growth stay
+coherent (no “online nhiều mà không làm gì”).
+
 Usage on the VM (or locally with exported CSVs):
   # users: id|created_at
   # products: id|brand_id|brand_name|name|image_url|purchase_url
@@ -275,6 +280,11 @@ def pick_weighted_day(user: User, weights: dict[date, float]) -> date:
     days = list(eligible.keys())
     ws = [eligible[d] for d in days]
     return rng.choices(days, weights=ws, k=1)[0]
+
+
+def engagement_weight(days_7d: int, days_30d: int) -> float:
+    """Sampling weight so sticky WAU/DAU users dominate product funnels."""
+    return 0.20 + days_7d * 2.4 + days_30d * 0.55
 
 
 def classify_partner(brand_name: str) -> str | None:
@@ -801,15 +811,94 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
     def choose() -> Product:
         return pick_product(xiii, hows, other, products)
 
-    # Shared cohort: same users appear across views → consult → try-on → buy → gallery.
-    consult_users = users[: max(1, int(round(len(users) * 0.71)))]
-    view_users = users[: max(1, int(round(len(users) * 0.88)))]
+    # --- Activity-weighted cohorts (same DAU series → product funnel stays coherent)
+    # Admin “active” = user_activity_days (DAU/WAU/MAU). last_login is not used for those KPIs.
+    # site_visits sticky visitor_ids are only loosely linked (~48%) to that day's actives.
+    window_7 = TODAY - timedelta(days=6)
+    window_30 = TODAY - timedelta(days=29)
+    activity_7d: dict[str, int] = {u.id: 0 for u in users}
+    activity_30d: dict[str, int] = {u.id: 0 for u in users}
+    user_active_days: dict[str, list[date]] = {u.id: [] for u in users}
+    for d, actives in active_by_day.items():
+        for u in actives:
+            user_active_days.setdefault(u.id, []).append(d)
+            if d >= window_30:
+                activity_30d[u.id] = activity_30d.get(u.id, 0) + 1
+            if d >= window_7:
+                activity_7d[u.id] = activity_7d.get(u.id, 0) + 1
+
+    def user_w(u: User) -> float:
+        return engagement_weight(activity_7d.get(u.id, 0), activity_30d.get(u.id, 0))
+
+    ranked = sorted(
+        users,
+        key=lambda u: (activity_7d.get(u.id, 0), activity_30d.get(u.id, 0), user_w(u)),
+        reverse=True,
+    )
+    # Power: sticky recent actives (WAU-heavy / MAU-power). Quiet: rarely online.
+    power_users = [
+        u for u in ranked if activity_7d.get(u.id, 0) >= 3 or activity_30d.get(u.id, 0) >= 8
+    ]
+    min_power = max(8, int(round(len(users) * 0.14)))
+    if len(power_users) < min_power:
+        power_users = ranked[:min_power]
+    power_ids = {u.id for u in power_users}
+    regular_users = [
+        u
+        for u in ranked
+        if u.id not in power_ids and activity_30d.get(u.id, 0) >= 2
+    ]
+    regular_ids = {u.id for u in regular_users}
+    quiet_users = [u for u in ranked if u.id not in power_ids and u.id not in regular_ids]
+
+    # Market mix: most can browse; consult/try denser for power; quiet mostly lurk.
+    view_pool = (
+        power_users
+        + regular_users
+        + quiet_users[: max(0, int(round(len(quiet_users) * 0.38)))]
+    ) or users
+    consult_users = (
+        power_users
+        + regular_users[: max(1, int(round(len(regular_users) * 0.82)))]
+        + quiet_users[: max(0, int(round(len(quiet_users) * 0.10)))]
+    ) or ranked[: max(1, int(round(len(users) * 0.55)))]
+    try_pool = (
+        list(power_users)
+        + regular_users[: max(1, int(round(len(regular_users) * 0.52)))]
+    ) or consult_users[: max(1, int(round(len(consult_users) * 0.65)))]
+    try_ids = {u.id for u in try_pool}
+    for u in power_users:
+        if u.id not in try_ids:
+            try_pool.append(u)
+            try_ids.add(u.id)
+
+    emit(
+        f"-- activity cohorts: power={len(power_users)} regular={len(regular_users)} "
+        f"quiet={len(quiet_users)} view_pool={len(view_pool)} consult={len(consult_users)} "
+        f"try_pool={len(try_pool)}"
+    )
+
+    def weighted_pick(pool: list[User]) -> User:
+        ws = [user_w(u) for u in pool]
+        return rng.choices(pool, weights=ws, k=1)[0]
+
+    def pick_user_day(u: User) -> date:
+        """Prefer a day this user was actually DAU-active (avoids offline try-ons)."""
+        own = [
+            d
+            for d in user_active_days.get(u.id, [])
+            if d >= window_30 and d >= u.created
+        ]
+        if own and rng.random() < 0.86:
+            return rng.choice(own)
+        return pick_weighted_day(u, engagement_weights)
+
     engagement_log: list[tuple[User, Product, date, str | None]] = []  # user, product, day, try_on_id
 
-    # --- PRODUCT_VIEWED (brand CTR denominator)
-    for i in range(TARGET_VIEWS):
-        u = view_users[i % len(view_users)]
-        day = pick_weighted_day(u, engagement_weights)
+    # --- PRODUCT_VIEWED (brand CTR denominator); weight toward sticky actives
+    for _ in range(TARGET_VIEWS):
+        u = weighted_pick(view_pool)
+        day = pick_user_day(u)
         product = choose()
         emit(
             "INSERT INTO analytics_events "
@@ -817,6 +906,18 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
             f"VALUES (gen_random_uuid(), 'PRODUCT_VIEWED', '{u.id}'::uuid, "
             f"'{product.brand_id}'::uuid, '{product.id}'::uuid, "
             f"{meta({'kind': 'product_view'})}, '{ts(day)}'::timestamp);"
+        )
+
+    # Guarantee every power user has ≥1 product view (no “online nhưng không xem gì”).
+    for u in power_users:
+        day = pick_user_day(u)
+        product = choose()
+        emit(
+            "INSERT INTO analytics_events "
+            "(id, event_type, user_id, brand_id, product_id, metadata, created_at) "
+            f"VALUES (gen_random_uuid(), 'PRODUCT_VIEWED', '{u.id}'::uuid, "
+            f"'{product.brand_id}'::uuid, '{product.id}'::uuid, "
+            f"{meta({'kind': 'product_view', 'ensure': 'power'})}, '{ts(day)}'::timestamp);"
         )
 
     # --- AI consultations
@@ -832,8 +933,8 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
     ]
     rec_events = 0
     while rec_events < TARGET_REC_EVENTS:
-        u = consult_users[rec_events % len(consult_users)]
-        day = pick_weighted_day(u, engagement_weights)
+        u = weighted_pick(consult_users)
+        day = pick_user_day(u)
         rid = str(uuid.uuid4())
         product = choose()
         style = rng.choice(["Casual", "Minimal", "Smart casual", "Streetwear"])
@@ -869,14 +970,46 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         engagement_log.append((u, product, day, None))
         rec_events += 1
 
-    # --- AI try-on (daily quotas correlate with DAU; total ≈ TARGET_TRY_STARTED)
-    try_pool = consult_users[: max(1, int(round(len(consult_users) * 0.62)))]
-    extras = [u for u in users if u not in try_pool]
-    while len(try_pool) < min(TARGET_TRY_STARTED, len(users)):
-        if not extras:
-            break
-        try_pool.append(extras.pop(0))
+    # Soft consult ensure for ~70% of power users (market: not everyone asks AI).
+    for u in power_users:
+        if rng.random() > 0.72:
+            continue
+        day = pick_user_day(u)
+        rid = str(uuid.uuid4())
+        product = choose()
+        style = rng.choice(["Casual", "Minimal", "Smart casual", "Streetwear"])
+        emit(
+            "INSERT INTO recommendations "
+            "(id, user_id, title, style_label, confidence, status, saved, stylist_source, created_at) "
+            f"VALUES ('{rid}'::uuid, '{u.id}'::uuid, "
+            f"{sql_str(rng.choice(titles))}, "
+            f"{sql_str(style)}, "
+            f"'{rng.choice(['HIGH', 'MEDIUM', 'MEDIUM', 'LOW'])}', 'GENERATED', "
+            f"{'TRUE' if rng.random() < 0.22 else 'FALSE'}, 'RULES', "
+            f"'{ts(day)}'::timestamp);"
+        )
+        emit(
+            "INSERT INTO recommendation_items "
+            "(id, recommendation_id, product_id, role, source_type, display_name, "
+            "selected_size, selected_color, price, sort_order) "
+            f"VALUES (gen_random_uuid(), '{rid}'::uuid, '{product.id}'::uuid, "
+            f"'{rng.choice(['TOP', 'BOTTOM', 'OUTERWEAR', 'DRESS'])}', 'CATALOG', "
+            f"{sql_str(product.name[:120] or 'Item')}, "
+            f"{sql_str(rng.choice(['S', 'M', 'L']))}, "
+            f"{sql_str(rng.choice(['Đen', 'Trắng', 'Be', 'Xám']))}, "
+            f"{rng.randint(15, 55) * 10000}, 0);"
+        )
+        emit(
+            "INSERT INTO analytics_events "
+            "(id, event_type, user_id, brand_id, product_id, recommendation_id, metadata, created_at) "
+            f"VALUES (gen_random_uuid(), 'RECOMMENDATION_GENERATED', '{u.id}'::uuid, "
+            f"'{product.brand_id}'::uuid, '{product.id}'::uuid, '{rid}'::uuid, "
+            f"{meta({'kind': 'consultation', 'ensure': 'power'})}, "
+            f"'{ts(day)}'::timestamp);"
+        )
+        engagement_log.append((u, product, day, None))
 
+    # --- AI try-on (daily quotas correlate with DAU; assign to sticky actives on that day)
     raw_tryon_quota: dict[date, int] = {}
     for d, actives in active_by_day.items():
         if d < TODAY - timedelta(days=29):
@@ -898,15 +1031,31 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
             drift += 1
         ai += 1
 
+    try_pool_set = {u.id for u in try_pool}
     tryon_schedule: list[tuple[User, date]] = []
     for d, n in sorted(tryon_quota.items()):
-        day_users = [u for u in active_by_day.get(d, []) if u in try_pool] or [
-            u for u in try_pool if u.created <= d
-        ]
-        if not day_users:
-            day_users = try_pool
-        for j in range(n):
-            tryon_schedule.append((day_users[j % len(day_users)], d))
+        day_actives = active_by_day.get(d, [])
+        day_try = [u for u in day_actives if u.id in try_pool_set]
+        # Prefer power users among that day's DAU when filling try-on slots.
+        if day_try:
+            day_ws = [user_w(u) ** 1.35 for u in day_try]
+            for _ in range(n):
+                tryon_schedule.append((rng.choices(day_try, weights=day_ws, k=1)[0], d))
+        else:
+            fallback = [u for u in try_pool if u.created <= d] or try_pool
+            for j in range(n):
+                tryon_schedule.append((fallback[j % len(fallback)], d))
+
+    # Ensure ~85% of power users get ≥1 try-on (market: power ≠ 100% converters).
+    scheduled_ids = {u.id for u, _ in tryon_schedule}
+    for u in power_users:
+        if u.id in scheduled_ids:
+            continue
+        if rng.random() > 0.85:
+            continue
+        own = [d for d in user_active_days.get(u.id, []) if d >= window_30] or [pick_user_day(u)]
+        tryon_schedule.append((u, rng.choice(own)))
+        scheduled_ids.add(u.id)
     rng.shuffle(tryon_schedule)
 
     started = 0
@@ -1009,13 +1158,18 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
             )
         started += 1
 
-    # Gallery fill
+    # Gallery fill — prefer power/try_pool users so library mirrors sticky actives
     if len(gallery_plan) < TARGET_GALLERY:
         need = TARGET_GALLERY - len(gallery_plan)
+        gallery_fill_pool = try_pool or power_users or users
         for i in range(need):
-            u = users[i % len(users)]
-            day = TODAY - timedelta(days=rng.randint(0, 6) if i < TARGET_GALLERY_LAST7 else rng.randint(7, 27))
-            day = max(day, u.created)
+            u = weighted_pick(gallery_fill_pool)
+            day = pick_user_day(u)
+            if i < TARGET_GALLERY_LAST7 and day < TODAY - timedelta(days=6):
+                recent_own = [
+                    d for d in user_active_days.get(u.id, []) if d >= TODAY - timedelta(days=6)
+                ]
+                day = rng.choice(recent_own) if recent_own else max(u.created, TODAY - timedelta(days=rng.randint(0, 6)))
             tid = str(uuid.uuid4())
             preview_id = str(uuid.uuid4())
             product = choose()
@@ -1245,8 +1399,8 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         ("Brand nào trên FitMe đáng thử?", "Hai brand partner đang hot là XIII Elements và Hows — em có thể ghép set từ cả hai."),
     ]
     for i in range(TARGET_STYLIST):
-        u = consult_users[i % len(consult_users)]
-        day = jitter_day(u, 30)
+        u = weighted_pick(consult_users)
+        day = pick_user_day(u)
         cid = seed_uuid("stylist", i)
         prompt, reply = stylist_prompts[i % len(stylist_prompts)]
         # Bias titles toward partners ~68% (no seed marker in display title)

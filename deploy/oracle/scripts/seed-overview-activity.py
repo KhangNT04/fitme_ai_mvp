@@ -56,7 +56,7 @@ SHARE_CODE_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789"
 
 # Traffic / growth series (matches historical demo-world ramp, continues through TODAY).
 TRAFFIC_START = date(2026, 9, 15)
-VISITOR_POOL = 520
+VISITOR_POOL = 980
 RECENT_SIGNUP_USERS = 18
 
 # Approximate targets given ~145–165 users / ~140+ active (with market noise).
@@ -615,12 +615,15 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
     # --- Soft recent signups (fill registration cliff; password copied from any existing USER)
     used_emails = set()
     recent_users: list[User] = []
-    # Bias new accounts into the last ~14 days (especially the post-20/11 gap).
-    recent_day_pool: list[date] = []
-    for back in range(0, 15):
-        d = TODAY - timedelta(days=back)
-        weight = 3 if back <= 8 else 1
-        recent_day_pool.extend([d] * weight)
+    # Guarantee ≥1 signup on each of the last 8 days, then sprinkle the rest across ~14d.
+    recent_created_days: list[date] = [TODAY - timedelta(days=back) for back in range(0, 8)]
+    while len(recent_created_days) < RECENT_SIGNUP_USERS:
+        back = rng.randint(0, 13)
+        # Slight weekday bias (fewer Sunday signups).
+        if (TODAY - timedelta(days=back)).weekday() == 6 and rng.random() < 0.45:
+            continue
+        recent_created_days.append(TODAY - timedelta(days=back))
+    rng.shuffle(recent_created_days)
     for i, uid in enumerate(recent_user_ids):
         first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
         f_slug, l_slug = ascii_slug(first), ascii_slug(last)
@@ -640,10 +643,7 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
             n += 1
             email = f"{local}{i:02d}{n}@{EMAIL_DOMAINS[(i + n) % len(EMAIL_DOMAINS)]}"
         used_emails.add(email)
-        created = recent_day_pool[i % len(recent_day_pool)]
-        # Small jitter so not every index lands on the same day.
-        if rng.random() < 0.35:
-            created = TODAY - timedelta(days=rng.randint(0, 13))
+        created = recent_created_days[i]
         recent_users.append(User(id=uid, created=created))
         display = f"{last} {first}"
         emit(
@@ -677,10 +677,10 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         visitors_by_day[day] = n_visitors
         returning = [v for v, first in visitor_first.items() if first < day]
         chosen: list[str] = []
-        # Sticky return share high enough that 30d returning visitors lands ~18–30%.
-        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.58, 0.78))))
+        # Daily mix ~30–45% returning → 30d ≥2-day share lands roughly ~18–30%.
+        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.30, 0.45))))
         if want_return:
-            # Prefer visitors seen in the last 10 days when possible.
+            # Prefer visitors seen in the last ~3 weeks when possible.
             recent = [v for v in returning if (day - visitor_first[v]).days <= 21]
             pool = recent if len(recent) >= want_return else returning
             chosen.extend(rng.sample(pool, want_return))
@@ -692,7 +692,7 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         if len(chosen) < n_visitors and returning:
             extra = [v for v in returning if v not in chosen]
             chosen.extend(rng.sample(extra, min(len(extra), n_visitors - len(chosen))))
-        # Last resort: recycle pool indices beyond first-seen tracking
+        # Last resort: mint deterministic extras (still sticky on later days via visitor_first)
         while len(chosen) < n_visitors:
             v = seed_uuid("visitor-extra", f"{day.isoformat()}:{len(chosen)}")
             chosen.append(v)

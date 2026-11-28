@@ -81,7 +81,7 @@ Given ~145–165 users / ~140+ active:
 - Seed community posts ≈ 16 (natural share codes; wiped via fixed UUIDs)
 - Pending moderation: ~3 brands, ~14 products (synthetic; live catalog unchanged)
 - Traffic: ~40–65 visitors/day after ramp (Fri soft peak, weekend dip, no cliff through today)
-- Returning visitors (30d, ≥2 days): roughly **18–30%**
+- Returning visitors (30d, ≥2 days): roughly **18–32%** (daily mix ~30–45% returning)
 - DAU roughly **20–55**; WAU/MAU coherent with sticky actives
 - Soft recent signups: ~18 accounts (fixed UUIDs) filling the last ~2 weeks
 

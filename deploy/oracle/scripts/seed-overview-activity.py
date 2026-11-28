@@ -370,69 +370,49 @@ DELETE FROM outfit_gallery_images
 WHERE preview_source = 'SEED_OVERVIEW'
    OR image_url LIKE '%#seed={SEED_TAG}%';
 
--- recommendations linked to this seed (via analytics) + legacy title tags
-DELETE FROM recommendation_items
-WHERE recommendation_id IN (
-  SELECT recommendation_id FROM analytics_events
-  WHERE metadata->>'seed' = '{SEED_TAG}' AND recommendation_id IS NOT NULL
-  UNION
-  SELECT id FROM recommendations WHERE title LIKE '%[{SEED_TAG}]%'
-);
-DELETE FROM recommendations
-WHERE id IN (
-  SELECT recommendation_id FROM analytics_events
-  WHERE metadata->>'seed' = '{SEED_TAG}' AND recommendation_id IS NOT NULL
-)
-OR title LIKE '%[{SEED_TAG}]%';
+-- Capture seed-linked IDs before clearing analytics (FK parent deletes need this)
+CREATE TEMP TABLE _oa_recs ON COMMIT DROP AS
+SELECT recommendation_id AS id FROM analytics_events
+WHERE metadata->>'seed' = '{SEED_TAG}' AND recommendation_id IS NOT NULL
+UNION
+SELECT id FROM recommendations WHERE title LIKE '%[{SEED_TAG}]%';
+
+CREATE TEMP TABLE _oa_tryons ON COMMIT DROP AS
+SELECT try_on_request_id AS id FROM analytics_events
+WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
+UNION
+SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
+UNION
+SELECT try_on_request_id FROM preview_generations
+WHERE preview_image_url LIKE '%#seed={SEED_TAG}%'
+   OR error_message LIKE '%[{SEED_TAG}]%';
+
+DELETE FROM analytics_events
+WHERE metadata->>'seed' = '{SEED_TAG}'
+   OR event_type = 'demo.try_on'
+   OR recommendation_id IN (SELECT id FROM _oa_recs)
+   OR try_on_request_id IN (SELECT id FROM _oa_tryons);
+
+DELETE FROM recommendation_items WHERE recommendation_id IN (SELECT id FROM _oa_recs);
+DELETE FROM recommendations WHERE id IN (SELECT id FROM _oa_recs);
 
 UPDATE try_on_requests
 SET preview_generation_id = NULL
-WHERE id IN (
-        SELECT try_on_request_id FROM analytics_events
-        WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
-   )
-   OR occasion = '[{SEED_TAG}]'
+WHERE id IN (SELECT id FROM _oa_tryons)
    OR preview_generation_id IN (
         SELECT id FROM preview_generations
         WHERE error_message LIKE '%[{SEED_TAG}]%'
            OR preview_image_url LIKE '%#seed={SEED_TAG}%'
+           OR try_on_request_id IN (SELECT id FROM _oa_tryons)
    );
 
 DELETE FROM preview_generations
 WHERE error_message LIKE '%[{SEED_TAG}]%'
    OR preview_image_url LIKE '%#seed={SEED_TAG}%'
-   OR try_on_request_id IN (
-        SELECT try_on_request_id FROM analytics_events
-        WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
-   )
-   OR try_on_request_id IN (
-        SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
-   );
+   OR try_on_request_id IN (SELECT id FROM _oa_tryons);
 
-DELETE FROM try_on_items
-WHERE try_on_request_id IN (
-  SELECT try_on_request_id FROM analytics_events
-  WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
-  UNION
-  SELECT id FROM try_on_requests WHERE occasion = '[{SEED_TAG}]'
-  UNION
-  SELECT try_on_request_id FROM preview_generations
-  WHERE preview_image_url LIKE '%#seed={SEED_TAG}%'
-);
-DELETE FROM try_on_requests
-WHERE id IN (
-  SELECT try_on_request_id FROM analytics_events
-  WHERE metadata->>'seed' = '{SEED_TAG}' AND try_on_request_id IS NOT NULL
-)
-OR occasion = '[{SEED_TAG}]'
-OR id IN (
-  SELECT try_on_request_id FROM preview_generations
-  WHERE preview_image_url LIKE '%#seed={SEED_TAG}%'
-);
-
-DELETE FROM analytics_events
-WHERE metadata->>'seed' = '{SEED_TAG}'
-   OR event_type = 'demo.try_on';
+DELETE FROM try_on_items WHERE try_on_request_id IN (SELECT id FROM _oa_tryons);
+DELETE FROM try_on_requests WHERE id IN (SELECT id FROM _oa_tryons);
 
 DELETE FROM product_images
 WHERE product_id IN (

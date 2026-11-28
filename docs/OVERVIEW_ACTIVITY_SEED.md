@@ -17,8 +17,12 @@ Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư việ
 | Hesitation | `SIZE_COMPARED` / `COLOR_COMPARED` |
 | Stylist chat | `stylist_conversations` / `stylist_messages` (deterministic seed UUIDs) |
 | Community | `community_posts` (deterministic seed UUIDs; natural share codes) |
+| Traffic (`/admin/traffic`) | `site_visits` (sticky `visitor_id` pool → returning visitors) |
+| Growth DAU/WAU/MAU | `user_activity_days` (synced with traffic through “today”) |
+| Growth registrations | `user_accounts.created_at` (+ soft recent-signup cohort) |
+| Growth try-on line | `TRY_ON_STARTED` daily quotas correlated with DAU |
 
-> Older `seed-demo-world.py` wrote `demo.try_on` events, which **do not** increment overview AI counters. Prefer this script for overview, or re-apply an updated demo world.
+> Older `seed-demo-world.py` wrote `demo.try_on` events, which **do not** increment overview AI counters. Prefer this script for overview, or re-apply an updated demo world. This script also **rebuilds** `site_visits` and recent `user_activity_days` so traffic/growth charts do not cliff after the last demo-world apply.
 
 ## Partner bias (XIII Elements + HOWS)
 
@@ -63,11 +67,11 @@ Pending brands use realistic Vietnamese fashion names/emails (e.g. `Lane Atelier
 
 ## Design targets (approx., with noise)
 
-Given ~145 users / ~140 active:
+Given ~145–165 users / ~140+ active:
 
 - Product views ≈ 287
 - Consultations ≈ 110 (mid 90–130)
-- Try-on started ≈ 50–60 (~35% conversion feel)
+- Try-on started ≈ 110–125 (~3–6/day over 30d, tracks DAU without 1:1)
 - Try-on generated ≈ 89% of started (not 100%)
 - Buy clicks ≈ 41 (analytics + `buy_click_events`, some confirmed / leads)
 - Gallery ≈ 45–50 photos, ~30+ users, last-7d &lt; total
@@ -76,5 +80,9 @@ Given ~145 users / ~140 active:
 - Stylist conversations ≈ 27 (copy mentions XIII / Hows)
 - Seed community posts ≈ 16 (natural share codes; wiped via fixed UUIDs)
 - Pending moderation: ~3 brands, ~14 products (synthetic; live catalog unchanged)
+- Traffic: ~40–65 visitors/day after ramp (Fri soft peak, weekend dip, no cliff through today)
+- Returning visitors (30d, ≥2 days): roughly **18–30%**
+- DAU roughly **20–55**; WAU/MAU coherent with sticky actives
+- Soft recent signups: ~18 accounts (fixed UUIDs) filling the last ~2 weeks
 
-No secrets are required; script reuses existing consumer IDs and product image URLs.
+No secrets are required; script reuses existing consumer IDs and product image URLs. Soft signups copy an existing USER `password_hash`.

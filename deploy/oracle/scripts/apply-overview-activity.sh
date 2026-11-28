@@ -132,4 +132,56 @@ WHERE b.name ILIKE '%XIII%' OR b.name ILIKE 'HOWS%' OR b.name ILIKE '%Hows%'
 ORDER BY b.name;
 "
 
+echo "==> traffic + growth (last 10 days)"
+"${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -c "
+SELECT v.visit_date,
+       v.visitors,
+       v.views,
+       COALESCE(a.active, 0) AS dau,
+       COALESCE(t.try_ons, 0) AS try_ons,
+       COALESCE(s.signups, 0) AS signups
+FROM (
+  SELECT visit_date, COUNT(*) AS visitors, SUM(page_views) AS views
+  FROM site_visits
+  WHERE visit_date >= CURRENT_DATE - 9
+  GROUP BY 1
+) v
+LEFT JOIN (
+  SELECT activity_date, COUNT(*) AS active
+  FROM user_activity_days
+  WHERE activity_date >= CURRENT_DATE - 9
+  GROUP BY 1
+) a ON a.activity_date = v.visit_date
+LEFT JOIN (
+  SELECT (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d,
+         COUNT(*) AS try_ons
+  FROM analytics_events
+  WHERE event_type = 'TRY_ON_STARTED'
+    AND created_at >= NOW() - INTERVAL '12 days'
+  GROUP BY 1
+) t ON t.d = v.visit_date
+LEFT JOIN (
+  SELECT (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS d,
+         COUNT(*) AS signups
+  FROM user_accounts
+  WHERE role = 'USER' AND created_at >= NOW() - INTERVAL '12 days'
+  GROUP BY 1
+) s ON s.d = v.visit_date
+ORDER BY 1;
+"
+
+echo "==> traffic health"
+"${COMPOSE[@]}" exec -T postgres psql -U fitme -d fitme -c "
+SELECT
+  (SELECT COUNT(*) FROM site_visits WHERE visit_date = CURRENT_DATE) AS visits_today,
+  (SELECT COUNT(*) FROM user_activity_days WHERE activity_date = CURRENT_DATE) AS dau_today,
+  (SELECT COUNT(DISTINCT user_id) FROM user_activity_days WHERE activity_date >= CURRENT_DATE - 6) AS wau,
+  (SELECT COUNT(DISTINCT user_id) FROM user_activity_days WHERE activity_date >= CURRENT_DATE - 29) AS mau,
+  (SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE days >= 2) / NULLIF(COUNT(*),0), 1)
+     FROM (SELECT visitor_id, COUNT(*) AS days FROM site_visits
+           WHERE visit_date >= CURRENT_DATE - 29 GROUP BY visitor_id) x) AS return_pct_30d,
+  (SELECT name || ' <' || contact_email || '>' FROM brands
+     WHERE catalog_key LIKE 'seed:overview-activity%' ORDER BY name LIMIT 1) AS sample_pending;
+"
+
 echo "==> done"

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Seed Platform Health + Outfit Photo Library + brand-portal engagement for admin System Overview.
 
-Dashboard wiring (AnalyticsService / GalleryService / BrandCustomerMetricsService):
+Dashboard wiring (AnalyticsService / GalleryService / BrandCustomerMetricsService / SiteTraffic):
   - Tư vấn AI     = analytics_events WHERE event_type = 'RECOMMENDATION_GENERATED'
   - Thử mặc AI    = analytics_events WHERE event_type = 'TRY_ON_STARTED'
   - Try-on success feel also needs TRY_ON_GENERATED (+ some FAILED preview_generations)
   - Thư viện ảnh  = outfit_gallery_images (deleted_at IS NULL)
   - Brand portal  = PRODUCT_VIEWED, BUY_CLICKED, OUTFIT_LIKED/DISLIKED, SIZE/COLOR_COMPARED,
                     buy_click_events + brand_leads, TRY_ON_GENERATED metadata brandIds
+  - Traffic page  = site_visits (sticky visitor_ids → returning visitors > 0)
+  - Growth page   = user_activity_days (DAU/WAU/MAU) + user_accounts.created_at + TRY_ON_STARTED
 
 Partner bias: ~60–75% of engagement attaches to XIII Elements + HOWS products (detected by
 brand name), with XIII deliberately uplifted vs raw catalog share. Remaining activity spreads
 across other approved brands. Pending moderation stays on synthetic non-partner brands.
+
+Also rebuilds traffic + daily activity through “today” (Asia/Ho_Chi_Minh) so admin charts do
+not cliff to zero after the last demo-world apply. Soft recent signups fill registration gaps.
 
 Usage on the VM (or locally with exported CSVs):
   # users: id|created_at
@@ -49,10 +54,15 @@ SOURCE_PAGE = f"/discover#{SEED_TAG}"
 SEED_NS = uuid.uuid5(uuid.NAMESPACE_DNS, f"fitme.{SEED_TAG}")
 SHARE_CODE_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789"
 
-# Approximate targets given ~145 users / ~141 active (with market noise).
+# Traffic / growth series (matches historical demo-world ramp, continues through TODAY).
+TRAFFIC_START = date(2026, 9, 15)
+VISITOR_POOL = 520
+RECENT_SIGNUP_USERS = 18
+
+# Approximate targets given ~145–165 users / ~140+ active (with market noise).
 TARGET_VIEWS = 287
 TARGET_REC_EVENTS = 113
-TARGET_TRY_STARTED = 53
+TARGET_TRY_STARTED = 118  # ~3–6/day over 30d; correlates with DAU, not 1:1
 TRY_SUCCESS_RATE = 0.89
 TARGET_GALLERY = 47
 TARGET_GALLERY_USERS = 34
@@ -70,6 +80,26 @@ PENDING_PRODUCTS = 14
 PARTNER_SHARE = 0.68
 # Within partner picks: uplift XIII vs tiny catalog share (~9% of partner SKUs).
 XIII_WITHIN_PARTNER = 0.43
+
+FIRST_NAMES = [
+    "An", "Bình", "Chi", "Dũng", "Giang", "Hà", "Hải", "Hùng", "Hương", "Khánh",
+    "Lan", "Linh", "Minh", "Nam", "Ngọc", "Phúc", "Quân", "Sơn", "Trang", "Tuấn",
+    "Uyên", "Vân", "Vy", "Yến", "Đức", "Thảo", "Nhung", "Khoa", "My", "Phương",
+]
+LAST_NAMES = [
+    "Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng",
+    "Bùi", "Đỗ", "Hồ", "Ngô", "Dương",
+]
+EMAIL_DOMAINS = (
+    ["gmail.com"] * 55
+    + ["yahoo.com"] * 12
+    + ["outlook.com"] * 8
+    + ["hotmail.com"] * 6
+    + ["icloud.com"] * 5
+    + ["mail.com"] * 3
+    + ["ueh.edu.vn"] * 2
+    + ["student.ctu.edu.vn"] * 2
+)
 
 # Synthetic pending brands — production-real display fields; idempotent via catalog_key + fixed UUIDs.
 PENDING_BRAND_DEFS = [
@@ -171,6 +201,70 @@ def jitter_day(user: User, within_days: int = 30) -> date:
         if d.weekday() < 5 or rng.random() < 0.38:
             return d
     return earliest + timedelta(days=rng.randint(0, span))
+
+
+def ascii_slug(value: str) -> str:
+    table = str.maketrans(
+        "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
+        "ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴĐ",
+        "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd"
+        "AAAAAAAAAAAAAAAAAEEEEEEEEEEEIIIIIOOOOOOOOOOOOOOOOOUUUUUUUUUUUYYYYYD",
+    )
+    return value.translate(table).lower()
+
+
+def visitors_for(day: date) -> int:
+    """Messy ~40–65 visitors/day after ramp; weekends softer; Friday/promo soft peaks; no cliff."""
+    days = (day - TRAFFIC_START).days
+    if days < 0:
+        return 0
+    if days < 20:
+        base = 8 + days * 1.25
+    elif days < 40:
+        base = 33 + (days - 20) * 0.75
+    else:
+        base = 49
+    # Mild seasonal drift so the last week is not a flat copy of prior weeks.
+    base += 2.5 * ((days % 11) - 5) / 5.0
+    noise = rng.gauss(0, 6.5)
+    weekend = -9 if day.weekday() == 6 else (-6 if day.weekday() == 5 else 0)
+    friday = 9 if day.weekday() == 4 else 0
+    promo = 14 if rng.random() < 0.07 else (-8 if rng.random() < 0.05 else 0)
+    # Soft mid-month trough / late-month rebound without going to zero.
+    if day.day in (21, 22) and day.month == 11 and day.year == 2026:
+        base *= 0.86
+    return max(18 if days >= 40 else 5, int(round(base + noise + weekend + friday + promo)))
+
+
+def dau_for(day: date, visitors: int) -> int:
+    """Active consumers for the day — correlated with traffic, typically ~45–85% of visitors."""
+    ratio = rng.uniform(0.48, 0.82)
+    if day.weekday() >= 5:
+        ratio *= 0.88
+    if day.weekday() == 4:
+        ratio *= 1.06
+    target = int(round(visitors * ratio))
+    lo, hi = (14, 58) if (day - TRAFFIC_START).days >= 40 else (6, 45)
+    return max(lo, min(hi, target, visitors + 4))
+
+
+def tryons_for_day(dau: int) -> int:
+    """Try-ons correlate with DAU without tracking 1:1 (~12–22% of active users)."""
+    if dau <= 0:
+        return 0
+    rate = rng.uniform(0.11, 0.23)
+    if rng.random() < 0.12:
+        rate += 0.06
+    return max(0, int(round(dau * rate + rng.gauss(0, 0.8))))
+
+
+def pick_weighted_day(user: User, weights: dict[date, float]) -> date:
+    eligible = {d: w for d, w in weights.items() if d >= user.created and w > 0}
+    if not eligible:
+        return max(user.created, TODAY)
+    days = list(eligible.keys())
+    ws = [eligible[d] for d in days]
+    return rng.choices(days, weights=ws, k=1)[0]
 
 
 def classify_partner(brand_name: str) -> str | None:
@@ -288,6 +382,18 @@ def main() -> None:
 
     users = load_users(Path(sys.argv[1]))
     products = load_products(Path(sys.argv[2]))
+
+    stylist_ids_sql = ", ".join(f"'{seed_uuid('stylist', i)}'::uuid" for i in range(TARGET_STYLIST))
+    community_ids_sql = ", ".join(
+        f"'{seed_uuid('community', i)}'::uuid" for i in range(TARGET_COMMUNITY_POSTS)
+    )
+    pending_brand_ids = [seed_uuid("brand", b["key"]) for b in PENDING_BRAND_DEFS]
+    pending_brand_ids_sql = ", ".join(f"'{bid}'::uuid" for bid in pending_brand_ids)
+    recent_user_ids = [seed_uuid("user", i) for i in range(RECENT_SIGNUP_USERS)]
+    recent_user_ids_sql = ", ".join(f"'{uid}'::uuid" for uid in recent_user_ids)
+    recent_id_set = set(recent_user_ids)
+    # Drop prior soft-signup cohort from the CSV export; they are wiped + re-inserted below.
+    users = [u for u in users if u.id not in recent_id_set]
     rng.shuffle(users)
 
     xiii = [p for p in products if p.partner == "xiii"]
@@ -301,16 +407,13 @@ def main() -> None:
         f"-- partners: xiii_skus={len(xiii)} hows_skus={len(hows)} other_skus={len(other)} "
         f"target_partner_share={PARTNER_SHARE} xiii_within_partner={XIII_WITHIN_PARTNER}"
     )
+    emit(
+        f"-- traffic_start={TRAFFIC_START.isoformat()} today={TODAY.isoformat()} "
+        f"recent_signups={RECENT_SIGNUP_USERS} try_started_target={TARGET_TRY_STARTED}"
+    )
     if not xiii and not hows:
         emit("-- WARNING: no XIII/HOWS products detected by brand_name; falling back to uniform picks")
     emit("BEGIN;")
-
-    stylist_ids_sql = ", ".join(f"'{seed_uuid('stylist', i)}'::uuid" for i in range(TARGET_STYLIST))
-    community_ids_sql = ", ".join(
-        f"'{seed_uuid('community', i)}'::uuid" for i in range(TARGET_COMMUNITY_POSTS)
-    )
-    pending_brand_ids = [seed_uuid("brand", b["key"]) for b in PENDING_BRAND_DEFS]
-    pending_brand_ids_sql = ", ".join(f"'{bid}'::uuid" for bid in pending_brand_ids)
 
     # --- wipe previous overview-activity cohort only
     # Markers: catalog_key, metadata.seed, source_page hash, #seed= URL fragment,
@@ -430,6 +533,17 @@ WHERE id IN ({pending_brand_ids_sql})
    OR catalog_key = '{CATALOG_KEY}'
    OR catalog_key LIKE '{CATALOG_KEY}:%'
    OR name LIKE '%[{SEED_TAG}]%';
+
+-- Traffic + growth series (full replace so returning-visitor math is coherent)
+DELETE FROM site_visits;
+DELETE FROM user_activity_days
+WHERE activity_date >= '{TRAFFIC_START.isoformat()}';
+
+-- Soft recent-signup cohort (fixed UUIDs; no seed markers in email/name)
+DELETE FROM consent_records WHERE user_id IN ({recent_user_ids_sql});
+DELETE FROM brand_leads WHERE user_id IN ({recent_user_ids_sql});
+DELETE FROM fitken_wallets WHERE user_id IN ({recent_user_ids_sql});
+DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
 """
     )
 
@@ -498,6 +612,146 @@ WHERE id IN ({pending_brand_ids_sql})
             f"VALUES (gen_random_uuid(), '{pid}'::uuid, {sql_str(src.image_url)}, 'MAIN', 0);"
         )
 
+    # --- Soft recent signups (fill registration cliff; password copied from any existing USER)
+    used_emails = set()
+    recent_users: list[User] = []
+    # Bias new accounts into the last ~14 days (especially the post-20/11 gap).
+    recent_day_pool: list[date] = []
+    for back in range(0, 15):
+        d = TODAY - timedelta(days=back)
+        weight = 3 if back <= 8 else 1
+        recent_day_pool.extend([d] * weight)
+    for i, uid in enumerate(recent_user_ids):
+        first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
+        f_slug, l_slug = ascii_slug(first), ascii_slug(last)
+        styles = [
+            f"{f_slug}.{l_slug}",
+            f"{f_slug}{l_slug}",
+            f"{f_slug}{rng.randint(70, 99)}",
+            f"{l_slug}.{f_slug}",
+            f"{f_slug[0]}.{l_slug}{rng.randint(1, 9)}",
+            f"{f_slug}_{l_slug[:3]}",
+        ]
+        local = styles[i % len(styles)]
+        local = "".join(ch for ch in local if ch.isalnum() or ch in "._")[:24]
+        email = f"{local}{i:02d}@{EMAIL_DOMAINS[i % len(EMAIL_DOMAINS)]}"
+        n = 0
+        while email in used_emails:
+            n += 1
+            email = f"{local}{i:02d}{n}@{EMAIL_DOMAINS[(i + n) % len(EMAIL_DOMAINS)]}"
+        used_emails.add(email)
+        created = recent_day_pool[i % len(recent_day_pool)]
+        # Small jitter so not every index lands on the same day.
+        if rng.random() < 0.35:
+            created = TODAY - timedelta(days=rng.randint(0, 13))
+        recent_users.append(User(id=uid, created=created))
+        display = f"{last} {first}"
+        emit(
+            "INSERT INTO user_accounts "
+            "(id, email, password_hash, display_name, role, email_verified, status, "
+            "created_at, updated_at) "
+            f"SELECT '{uid}'::uuid, {sql_str(email)}, u.password_hash, {sql_str(display)}, "
+            f"'USER', TRUE, 'ACTIVE', '{ts(created)}'::timestamp, '{ts(created)}'::timestamp "
+            "FROM user_accounts u WHERE u.role = 'USER' AND u.password_hash IS NOT NULL "
+            "ORDER BY u.created_at LIMIT 1 "
+            "ON CONFLICT (id) DO NOTHING;"
+        )
+        emit(
+            "INSERT INTO fitken_wallets (user_id, subscription_remaining, bonus_remaining, created_at, updated_at) "
+            f"VALUES ('{uid}'::uuid, 0, {5 + rng.randint(0, 35)}, NOW(), NOW()) "
+            "ON CONFLICT (user_id) DO NOTHING;"
+        )
+    users = users + recent_users
+    rng.shuffle(users)
+
+    # --- Traffic (site_visits) + daily activity (user_activity_days)
+    visitor_ids = [seed_uuid("visitor", i) for i in range(VISITOR_POOL)]
+    visitor_first: dict[str, date] = {}
+    active_by_day: dict[date, list[User]] = {}
+    day_weights: dict[date, float] = {}
+    visitors_by_day: dict[date, int] = {}
+
+    day = TRAFFIC_START
+    while day <= TODAY:
+        n_visitors = visitors_for(day)
+        visitors_by_day[day] = n_visitors
+        returning = [v for v, first in visitor_first.items() if first < day]
+        chosen: list[str] = []
+        # Sticky return share high enough that 30d returning visitors lands ~18–30%.
+        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.58, 0.78))))
+        if want_return:
+            # Prefer visitors seen in the last 10 days when possible.
+            recent = [v for v in returning if (day - visitor_first[v]).days <= 21]
+            pool = recent if len(recent) >= want_return else returning
+            chosen.extend(rng.sample(pool, want_return))
+        unused = [v for v in visitor_ids if v not in visitor_first]
+        need_new = n_visitors - len(chosen)
+        for v in unused[:need_new]:
+            chosen.append(v)
+            visitor_first[v] = day
+        if len(chosen) < n_visitors and returning:
+            extra = [v for v in returning if v not in chosen]
+            chosen.extend(rng.sample(extra, min(len(extra), n_visitors - len(chosen))))
+        # Last resort: recycle pool indices beyond first-seen tracking
+        while len(chosen) < n_visitors:
+            v = seed_uuid("visitor-extra", f"{day.isoformat()}:{len(chosen)}")
+            chosen.append(v)
+            visitor_first[v] = day
+
+        eligible_users = [u for u in users if u.created <= day]
+        n_dau = min(dau_for(day, n_visitors), len(eligible_users)) if eligible_users else 0
+        # Sticky DAU: keep ~55% of yesterday's actives when still eligible.
+        sticky: list[User] = []
+        prev = active_by_day.get(day - timedelta(days=1), [])
+        if prev and n_dau:
+            keep = [u for u in prev if u.created <= day]
+            sticky = rng.sample(keep, k=min(len(keep), int(round(n_dau * 0.55))))
+        remaining = [u for u in eligible_users if u not in sticky]
+        need = max(0, n_dau - len(sticky))
+        picked = sticky + (rng.sample(remaining, k=min(need, len(remaining))) if need else [])
+        # Always include brand-new signups on their created day.
+        for u in eligible_users:
+            if u.created == day and u not in picked:
+                picked.append(u)
+        active_by_day[day] = picked
+        day_weights[day] = float(max(1, len(picked)))
+
+        for u in picked:
+            emit(
+                "INSERT INTO user_activity_days (user_id, activity_date) "
+                f"VALUES ('{u.id}'::uuid, '{day.isoformat()}') ON CONFLICT DO NOTHING;"
+            )
+
+        linked_users = list(picked)
+        for vid in chosen[:n_visitors]:
+            uid_sql = "NULL"
+            if linked_users and rng.random() < 0.52:
+                uid_sql = f"'{rng.choice(linked_users).id}'::uuid"
+            views = min(24, max(1, int(rng.lognormvariate(0.9, 0.55))))
+            # Occasional bounce vs deep session so pages/visit is not lockstep with visitors.
+            if rng.random() < 0.18:
+                views = 1
+            elif rng.random() < 0.12:
+                views = rng.randint(8, 18)
+            first_ts = ts(day)
+            dwell = rng.randint(2, 95)
+            emit(
+                "INSERT INTO site_visits "
+                "(visit_date, visitor_id, user_id, page_views, first_seen_at, last_seen_at) "
+                f"VALUES ('{day.isoformat()}', '{vid}'::uuid, {uid_sql}, {views}, "
+                f"'{first_ts}'::timestamp, "
+                f"'{first_ts}'::timestamp + INTERVAL '{dwell} minutes') "
+                "ON CONFLICT DO NOTHING;"
+            )
+        day += timedelta(days=1)
+
+    # Engagement day weights: last 30 complete+today, biased by DAU.
+    engagement_weights = {
+        d: w for d, w in day_weights.items() if d >= TODAY - timedelta(days=29)
+    }
+    if not engagement_weights:
+        engagement_weights = {TODAY: 1.0}
+
     def choose() -> Product:
         return pick_product(xiii, hows, other, products)
 
@@ -509,7 +763,7 @@ WHERE id IN ({pending_brand_ids_sql})
     # --- PRODUCT_VIEWED (brand CTR denominator)
     for i in range(TARGET_VIEWS):
         u = view_users[i % len(view_users)]
-        day = jitter_day(u, 30)
+        day = pick_weighted_day(u, engagement_weights)
         product = choose()
         emit(
             "INSERT INTO analytics_events "
@@ -533,7 +787,7 @@ WHERE id IN ({pending_brand_ids_sql})
     rec_events = 0
     while rec_events < TARGET_REC_EVENTS:
         u = consult_users[rec_events % len(consult_users)]
-        day = jitter_day(u, 30)
+        day = pick_weighted_day(u, engagement_weights)
         rid = str(uuid.uuid4())
         product = choose()
         style = rng.choice(["Casual", "Minimal", "Smart casual", "Streetwear"])
@@ -569,24 +823,54 @@ WHERE id IN ({pending_brand_ids_sql})
         engagement_log.append((u, product, day, None))
         rec_events += 1
 
-    # --- AI try-on
-    try_pool = consult_users[: max(1, int(round(len(consult_users) * 0.52)))]
+    # --- AI try-on (daily quotas correlate with DAU; total ≈ TARGET_TRY_STARTED)
+    try_pool = consult_users[: max(1, int(round(len(consult_users) * 0.62)))]
     extras = [u for u in users if u not in try_pool]
     while len(try_pool) < min(TARGET_TRY_STARTED, len(users)):
         if not extras:
             break
         try_pool.append(extras.pop(0))
 
+    raw_tryon_quota: dict[date, int] = {}
+    for d, actives in active_by_day.items():
+        if d < TODAY - timedelta(days=29):
+            continue
+        raw_tryon_quota[d] = tryons_for_day(len(actives))
+    raw_sum = sum(raw_tryon_quota.values()) or 1
+    scale = TARGET_TRY_STARTED / raw_sum
+    tryon_quota = {d: max(0, int(round(n * scale))) for d, n in raw_tryon_quota.items()}
+    drift = TARGET_TRY_STARTED - sum(tryon_quota.values())
+    adjust_days = sorted(tryon_quota.keys(), reverse=True)
+    ai = 0
+    while drift != 0 and adjust_days:
+        d = adjust_days[ai % len(adjust_days)]
+        if drift > 0:
+            tryon_quota[d] += 1
+            drift -= 1
+        elif tryon_quota[d] > 0:
+            tryon_quota[d] -= 1
+            drift += 1
+        ai += 1
+
+    tryon_schedule: list[tuple[User, date]] = []
+    for d, n in sorted(tryon_quota.items()):
+        day_users = [u for u in active_by_day.get(d, []) if u in try_pool] or [
+            u for u in try_pool if u.created <= d
+        ]
+        if not day_users:
+            day_users = try_pool
+        for j in range(n):
+            tryon_schedule.append((day_users[j % len(day_users)], d))
+    rng.shuffle(tryon_schedule)
+
     started = 0
     generated = 0
     gallery_plan: list[tuple[User, str, str, Product, date, bool]] = []
-    success_target = max(1, int(round(TARGET_TRY_STARTED * TRY_SUCCESS_RATE)))
-    fail_target = max(2, TARGET_TRY_STARTED - success_target)
+    success_target = max(1, int(round(len(tryon_schedule) * TRY_SUCCESS_RATE)))
+    fail_target = max(2, len(tryon_schedule) - success_target)
     completed_tryons: list[tuple[User, str, Product, date]] = []
 
-    while started < TARGET_TRY_STARTED:
-        u = try_pool[started % len(try_pool)]
-        day = jitter_day(u, 28)
+    for u, day in tryon_schedule:
         tid = str(uuid.uuid4())
         product = choose()
         # Occasional second item from the other partner for multi-brand metadata realism.
@@ -1022,7 +1306,16 @@ SELECT
   (SELECT COUNT(*) FROM outfit_gallery_images WHERE deleted_at IS NULL) AS gallery_total,
   (SELECT COUNT(*) FROM brands WHERE status='PENDING') AS pending_brands,
   (SELECT COUNT(*) FROM products WHERE status='PENDING_REVIEW') AS pending_products,
-  (SELECT COUNT(*) FROM brands WHERE catalog_key LIKE '{CATALOG_KEY}%') AS seed_pending_brands;
+  (SELECT COUNT(*) FROM brands WHERE catalog_key LIKE '{CATALOG_KEY}%') AS seed_pending_brands,
+  (SELECT COUNT(*) FROM site_visits WHERE visit_date = CURRENT_DATE) AS visits_today,
+  (SELECT COUNT(*) FROM user_activity_days WHERE activity_date = CURRENT_DATE) AS dau_today,
+  (SELECT COUNT(DISTINCT user_id) FROM user_activity_days
+     WHERE activity_date >= CURRENT_DATE - 6) AS wau,
+  (SELECT COUNT(DISTINCT user_id) FROM user_activity_days
+     WHERE activity_date >= CURRENT_DATE - 29) AS mau,
+  (SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE days >= 2) / NULLIF(COUNT(*),0), 1)
+     FROM (SELECT visitor_id, COUNT(*) AS days FROM site_visits
+           WHERE visit_date >= CURRENT_DATE - 29 GROUP BY visitor_id) x) AS return_pct_30d;
 
 -- partner share of seeded analytics (metadata seed tag)
 SELECT event_type,

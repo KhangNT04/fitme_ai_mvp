@@ -80,8 +80,9 @@ Given ~145–165 users / ~140+ active:
 - Stylist conversations ≈ 27 (copy mentions XIII / Hows)
 - Seed community posts ≈ 16 (natural share codes; wiped via fixed UUIDs)
 - Pending moderation: ~3 brands, ~14 products (synthetic; live catalog unchanged)
-- Traffic: ~40–65 visitors/day after ramp (Fri soft peak, weekend dip, no cliff through today)
-- Returning visitors (30d, ≥2 days): roughly **20–50%** (daily mix ~18–32% returning; sticky visitor pool)
+- Traffic: ~30–75 visitors/day after ramp (Fri soft peak, weekend dip, day-to-day roughness, no cliff through today)
+- New visitors (“khách mới”): modulated across the window — occasional 0-new days OK, but never a long recent drought (mint sticky `visitor-extra` IDs when the pool is exhausted instead of backfilling with only returning)
+- Returning visitors (30d, ≥2 days): roughly **20–50%** (daily returning mix ~18–40%; sticky visitor pool + extras when exhausted)
 - DAU roughly **20–55**; WAU/MAU coherent with sticky actives
 - Soft recent signups: ~18 accounts (fixed UUIDs) filling the last ~2 weeks
 

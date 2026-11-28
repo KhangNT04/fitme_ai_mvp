@@ -56,8 +56,12 @@ SHARE_CODE_ALPHABET = "abcdefghijkmnopqrstuvwxyz23456789"
 
 # Traffic / growth series (matches historical demo-world ramp, continues through TODAY).
 TRAFFIC_START = date(2026, 9, 15)
-VISITOR_POOL = 1400
+# Sticky pool for returning visitors; overflow days mint deterministic visitor-extra UUIDs
+# so “khách mới” never cliffs when the pool is exhausted.
+VISITOR_POOL = 1600
 RECENT_SIGNUP_USERS = 18
+# Cap consecutive zero-new days so charts never show a long recent acquisition drought.
+MAX_ZERO_NEW_STREAK = 2
 
 # Approximate targets given ~145–165 users / ~140+ active (with market noise).
 TARGET_VIEWS = 287
@@ -214,7 +218,7 @@ def ascii_slug(value: str) -> str:
 
 
 def visitors_for(day: date) -> int:
-    """Messy ~40–65 visitors/day after ramp; weekends softer; Friday/promo soft peaks; no cliff."""
+    """Messy ~30–75 visitors/day after ramp; weekends softer; Friday/promo peaks; real roughness."""
     days = (day - TRAFFIC_START).days
     if days < 0:
         return 0
@@ -223,17 +227,23 @@ def visitors_for(day: date) -> int:
     elif days < 40:
         base = 33 + (days - 20) * 0.75
     else:
-        base = 49
+        base = 48
     # Mild seasonal drift so the last week is not a flat copy of prior weeks.
-    base += 2.5 * ((days % 11) - 5) / 5.0
-    noise = rng.gauss(0, 6.5)
-    weekend = -9 if day.weekday() == 6 else (-6 if day.weekday() == 5 else 0)
-    friday = 9 if day.weekday() == 4 else 0
-    promo = 14 if rng.random() < 0.07 else (-8 if rng.random() < 0.05 else 0)
+    base += 3.5 * ((days % 13) - 6) / 6.0
+    noise = rng.gauss(0, 11.0)
+    # Occasional soft spikes / dips (campaign, rain day, holiday-adjacent).
+    if rng.random() < 0.10:
+        noise += rng.choice([-1, 1]) * rng.uniform(14, 26)
+    elif rng.random() < 0.08:
+        noise -= rng.uniform(8, 16)
+    weekend = -12 if day.weekday() == 6 else (-8 if day.weekday() == 5 else 0)
+    friday = 11 if day.weekday() == 4 else 0
+    promo = 16 if rng.random() < 0.08 else (-11 if rng.random() < 0.06 else 0)
     # Soft mid-month trough / late-month rebound without going to zero.
     if day.day in (21, 22) and day.month == 11 and day.year == 2026:
-        base *= 0.86
-    return max(18 if days >= 40 else 5, int(round(base + noise + weekend + friday + promo)))
+        base *= 0.78
+    floor = 14 if days >= 40 else 5
+    return max(floor, min(92, int(round(base + noise + weekend + friday + promo))))
 
 
 def dau_for(day: date, visitors: int) -> int:
@@ -665,11 +675,14 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
     rng.shuffle(users)
 
     # --- Traffic (site_visits) + daily activity (user_activity_days)
+    # newVisitors (API) = visitors whose MIN(visit_date) equals that day.
     visitor_ids = [seed_uuid("visitor", i) for i in range(VISITOR_POOL)]
     visitor_first: dict[str, date] = {}
     active_by_day: dict[date, list[User]] = {}
     day_weights: dict[date, float] = {}
     visitors_by_day: dict[date, int] = {}
+    zero_new_streak = 0
+    extra_mint = 0
 
     day = TRAFFIC_START
     while day <= TODAY:
@@ -677,26 +690,56 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         visitors_by_day[day] = n_visitors
         returning = [v for v, first in visitor_first.items() if first < day]
         chosen: list[str] = []
-        # Daily mix ~18–32% returning → 30d ≥2-day share lands roughly ~20–35%.
-        want_return = min(len(returning), int(round(n_visitors * rng.uniform(0.18, 0.32))))
-        if want_return:
+
+        # New/returning mix varies by day. Daily returning ~18–40% keeps 30d ≥2-day
+        # share roughly in the 20–50% band; mint extras when the sticky pool is empty
+        # so “khách mới” never cliffs. Occasional 0-new gaps are OK, but not long droughts.
+        if not returning:
+            want_new = n_visitors
+        elif zero_new_streak >= MAX_ZERO_NEW_STREAK:
+            want_new = max(2, int(round(n_visitors * rng.uniform(0.55, 0.75))))
+        elif rng.random() < 0.10:
+            want_new = 0  # soft acquisition gap (neighbors still carry new visitors)
+        else:
+            # Mostly new each day; returning share ~18–40%.
+            want_return_share = rng.uniform(0.18, 0.40)
+            if rng.random() < 0.08:
+                # Soft returning spike (loyalty day) without wiping new acquisition.
+                want_return_share = min(0.55, want_return_share + rng.uniform(0.08, 0.18))
+            want_new = n_visitors - int(round(n_visitors * want_return_share))
+            want_new = max(1, want_new)
+            if rng.random() < 0.09:
+                want_new = min(n_visitors, want_new + rng.randint(2, 10))
+        want_new = min(want_new, n_visitors)
+        want_return = n_visitors - want_new
+
+        if want_return and returning:
             # Prefer visitors seen in the last ~3 weeks when possible.
             recent = [v for v in returning if (day - visitor_first[v]).days <= 21]
-            pool = recent if len(recent) >= want_return else returning
-            chosen.extend(rng.sample(pool, want_return))
+            pool = recent if len(recent) >= min(want_return, len(recent)) else returning
+            take = min(want_return, len(pool))
+            chosen.extend(rng.sample(pool, take))
+
         unused = [v for v in visitor_ids if v not in visitor_first]
         need_new = n_visitors - len(chosen)
+        new_today = 0
         for v in unused[:need_new]:
             chosen.append(v)
             visitor_first[v] = day
-        if len(chosen) < n_visitors and returning:
-            extra = [v for v in returning if v not in chosen]
-            chosen.extend(rng.sample(extra, min(len(extra), n_visitors - len(chosen))))
-        # Last resort: mint deterministic extras (still sticky on later days via visitor_first)
+            new_today += 1
+        # Mint new sticky IDs when the pool is exhausted — do NOT backfill with returning
+        # (that was the Nov-08 cliff: green bars vanished for ~20 days).
         while len(chosen) < n_visitors:
-            v = seed_uuid("visitor-extra", f"{day.isoformat()}:{len(chosen)}")
+            v = seed_uuid("visitor-extra", f"{day.isoformat()}:{extra_mint}")
+            extra_mint += 1
             chosen.append(v)
             visitor_first[v] = day
+            new_today += 1
+
+        if new_today == 0:
+            zero_new_streak += 1
+        else:
+            zero_new_streak = 0
 
         eligible_users = [u for u in users if u.created <= day]
         n_dau = min(dau_for(day, n_visitors), len(eligible_users)) if eligible_users else 0
@@ -725,16 +768,19 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         linked_users = list(picked)
         for vid in chosen[:n_visitors]:
             uid_sql = "NULL"
-            if linked_users and rng.random() < 0.52:
+            if linked_users and rng.random() < 0.48:
                 uid_sql = f"'{rng.choice(linked_users).id}'::uuid"
-            views = min(24, max(1, int(rng.lognormvariate(0.9, 0.55))))
-            # Occasional bounce vs deep session so pages/visit is not lockstep with visitors.
-            if rng.random() < 0.18:
+            # Heavier lognormal + bounce/deep tails so pageviews ≠ k × visitors.
+            views = min(28, max(1, int(rng.lognormvariate(0.75, 0.78))))
+            roll = rng.random()
+            if roll < 0.22:
                 views = 1
-            elif rng.random() < 0.12:
-                views = rng.randint(8, 18)
+            elif roll < 0.30:
+                views = rng.randint(2, 3)
+            elif roll < 0.40:
+                views = rng.randint(9, 22)
             first_ts = ts(day)
-            dwell = rng.randint(2, 95)
+            dwell = rng.randint(1, 140)
             emit(
                 "INSERT INTO site_visits "
                 "(visit_date, visitor_id, user_id, page_views, first_seen_at, last_seen_at) "

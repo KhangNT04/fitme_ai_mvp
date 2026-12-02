@@ -119,10 +119,7 @@ public class ConsumerSubscriptionService {
                 .payosOrderCode(orderCode)
                 .build());
 
-        PayOsPaymentLink link = payOsClient.createPaymentLink(orderCode, plan.getPriceVnd(),
-                paymentDescription(plan.getName()),
-                properties.getPayos().getSubscriptionReturnUrl(),
-                properties.getPayos().getSubscriptionCancelUrl());
+        PayOsPaymentLink link = createPayOsLinkWithRetry(order, plan);
         order.setPayosPaymentLinkId(link.paymentLinkId());
         order.setCheckoutUrl(link.checkoutUrl());
         orderRepository.save(order);
@@ -133,10 +130,32 @@ public class ConsumerSubscriptionService {
         }
         return CheckoutResponse.builder()
                 .orderId(order.getId())
-                .payosOrderCode(orderCode)
+                .payosOrderCode(order.getPayosOrderCode())
                 .checkoutUrl(link.checkoutUrl())
                 .mockPaid(mockPaid)
                 .build();
+    }
+
+    private PayOsPaymentLink createPayOsLinkWithRetry(ConsumerBillingOrder order, BillingPlan plan) {
+        BusinessException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                return payOsClient.createPaymentLink(order.getPayosOrderCode(), plan.getPriceVnd(),
+                        paymentDescription(plan.getName()),
+                        properties.getPayos().getSubscriptionReturnUrl(),
+                        properties.getPayos().getSubscriptionCancelUrl());
+            } catch (BusinessException e) {
+                last = e;
+                if (!PayOsOrderCodeGenerator.isDuplicateOrderMessage(e.getMessage()) || attempt == 2) {
+                    throw e;
+                }
+                long next = orderCodes.next();
+                log.warn("PayOS duplicate orderCode {}; retrying with {}", order.getPayosOrderCode(), next);
+                order.setPayosOrderCode(next);
+                orderRepository.save(order);
+            }
+        }
+        throw last != null ? last : new BusinessException("Không thể tạo link thanh toán PayOS");
     }
 
     /**

@@ -182,15 +182,14 @@ public class BrandPlusService {
             brandVoucherService.reserve(appliedVoucher, order.getId());
         }
 
-        PayOsPaymentLink link = payOsClient.createPaymentLink(orderCode, amount, PAYMENT_DESCRIPTION,
-                returnUrl(), cancelUrl());
+        PayOsPaymentLink link = createPayOsLinkWithRetry(order, amount);
         order.setPayosPaymentLinkId(link.paymentLinkId());
         order.setCheckoutUrl(link.checkoutUrl());
         orderRepository.save(order);
 
         return BrandPlusCheckoutResponse.builder()
                 .orderId(order.getId())
-                .orderCode(orderCode)
+                .orderCode(order.getOrderCode())
                 .listPriceVnd(order.getListPrice())
                 .discountPercentApplied(discountPercent)
                 .discountSource(discount.source())
@@ -202,6 +201,30 @@ public class BrandPlusService {
                 .voucherApplied(discount.voucherApplied())
                 .voucherIgnoredReason(discount.voucherIgnoredReason())
                 .build();
+    }
+
+    /**
+     * PayOS rejects duplicate orderCode even when our DB rolled back a prior attempt. Retry with a fresh
+     * sequence value a few times before surfacing the error.
+     */
+    private PayOsPaymentLink createPayOsLinkWithRetry(BrandBillingOrder order, long amount) {
+        BusinessException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            try {
+                return payOsClient.createPaymentLink(order.getOrderCode(), amount, PAYMENT_DESCRIPTION,
+                        returnUrl(), cancelUrl());
+            } catch (BusinessException e) {
+                last = e;
+                if (!PayOsOrderCodeGenerator.isDuplicateOrderMessage(e.getMessage()) || attempt == 2) {
+                    throw e;
+                }
+                long next = orderCodes.next();
+                log.warn("PayOS duplicate orderCode {}; retrying with {}", order.getOrderCode(), next);
+                order.setOrderCode(next);
+                orderRepository.save(order);
+            }
+        }
+        throw last != null ? last : new BusinessException("Không thể tạo link thanh toán PayOS");
     }
 
     /** Return-page polling. Only the owning brand sees the order; mock PayOS completes a pending order here. */

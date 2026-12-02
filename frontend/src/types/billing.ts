@@ -20,6 +20,68 @@ export interface BillingReconcileRow {
   dbStatus: BillingOrderStatus;
   payosStatus: string | null;
   matchKind: BillingReconcileMatchKind;
+  amountVnd: number;
+  payosAmountVnd?: number | null;
+  partyId?: string | null;
+  partyName?: string | null;
+  partyEmail?: string | null;
+  createdAt?: string | null;
+  paidAt?: string | null;
+}
+
+export type CommerceAudience = "CONSUMER" | "BRAND";
+
+export interface CommerceAudienceSlice {
+  liveRevenueVnd: number;
+  recordedRevenueVnd: number;
+  paidTransactions: number;
+  payingParties: number;
+  activeSubscriptions: number;
+  pendingOrders: number;
+  closedUnpaidOrders: number;
+}
+
+export interface CommerceOverview {
+  rangeDays: number;
+  payosMock: boolean;
+  consumer: CommerceAudienceSlice;
+  brand: CommerceAudienceSlice;
+  totalLiveRevenueVnd: number;
+  totalRecordedRevenueVnd: number;
+  totalPaidTransactions: number;
+  pendingOrders: number;
+  closedUnpaidOrders: number;
+  reconcileMismatches: number;
+}
+
+export interface CommerceOrderRow {
+  audience: CommerceAudience;
+  orderId: string;
+  payosOrderCode: number;
+  status: BillingOrderStatus;
+  amountVnd: number;
+  listPriceVnd?: number | null;
+  discountPercent?: number | null;
+  voucherCode?: string | null;
+  partyId: string;
+  partyName?: string | null;
+  partyEmail?: string | null;
+  planName?: string | null;
+  mock: boolean;
+  createdAt?: string | null;
+  paidAt?: string | null;
+}
+
+export interface CommerceSubscriptionRow {
+  audience: CommerceAudience;
+  partyId: string;
+  partyName?: string | null;
+  partyEmail?: string | null;
+  status: string;
+  active: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  planName?: string | null;
 }
 
 export type BrandSubscriptionStatus = "ACTIVE" | "EXPIRED" | "CANCELLED";

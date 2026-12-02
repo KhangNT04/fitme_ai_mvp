@@ -66,6 +66,7 @@ export const adminNavGroups: PortalNavGroup[] = [
   {
     label: "Thương mại",
     items: [
+      { href: "/admin/billing/commerce", label: "Doanh thu & đối soát" },
       { href: "/admin/billing/plans", label: "Gói dịch vụ" },
       { href: "/admin/billing/reconcile", label: "Đối soát PayOS" },
       { href: "/admin/vouchers", label: "Voucher brand" },

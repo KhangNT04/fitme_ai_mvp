@@ -4,6 +4,9 @@ import type {
   BillingPlan,
   BillingPlanWrite,
   BillingReconcileRow,
+  CommerceOrderRow,
+  CommerceOverview,
+  CommerceSubscriptionRow,
   PlanAudience,
 } from "@/types/billing";
 
@@ -54,5 +57,44 @@ export const adminBillingApi = {
     const res = await apiClient.get("/admin/billing/reconcile", { params: { days } });
     const data = unwrap<BillingReconcileRow[]>(res);
     return Array.isArray(data) ? data : [];
+  },
+  getCommerceOverview: async (days = 30): Promise<CommerceOverview> => {
+    const res = await apiClient.get("/admin/billing/commerce/overview", { params: { days } });
+    return unwrap(res);
+  },
+  getCommerceOrders: async (params: {
+    days?: number;
+    audience?: string;
+    status?: string;
+    q?: string;
+  } = {}): Promise<CommerceOrderRow[]> => {
+    const res = await apiClient.get("/admin/billing/commerce/orders", { params });
+    const data = unwrap<CommerceOrderRow[]>(res);
+    return Array.isArray(data) ? data : [];
+  },
+  downloadCommerceOrdersCsv: async (params: {
+    days?: number;
+    audience?: string;
+    status?: string;
+    q?: string;
+  } = {}): Promise<{ blob: Blob; filename: string }> => {
+    const res = await apiClient.get("/admin/billing/commerce/orders/export", {
+      params,
+      responseType: "blob",
+    });
+    const disposition = String(res.headers["content-disposition"] ?? "");
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return { blob: res.data as Blob, filename: match?.[1] ?? "fitme-commerce-orders.csv" };
+  },
+  getCommerceSubscriptions: async (audience?: string): Promise<CommerceSubscriptionRow[]> => {
+    const res = await apiClient.get("/admin/billing/commerce/subscriptions", {
+      params: audience ? { audience } : undefined,
+    });
+    const data = unwrap<CommerceSubscriptionRow[]>(res);
+    return Array.isArray(data) ? data : [];
+  },
+  activateCommerceOrder: async (orderType: string, orderId: string): Promise<CommerceOrderRow> => {
+    const res = await apiClient.post(`/admin/billing/commerce/orders/${orderType}/${orderId}/activate`);
+    return unwrap(res);
   },
 };

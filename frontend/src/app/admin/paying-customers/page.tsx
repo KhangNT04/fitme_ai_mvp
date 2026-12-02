@@ -62,7 +62,7 @@ export default function AdminPayingCustomersPage() {
   return (
     <PortalAdminPage
       title="Khách hàng trả tiền"
-      description="Danh sách giao dịch gói Premium đã thanh toán kèm email khách hàng — dùng làm báo cáo doanh thu."
+      description="Sổ Premium đã thanh toán. Xem đủ Premium + Brand Plus, đơn chờ/lệch PayOS tại Doanh thu & đối soát."
       isLoading={isLoading}
       error={error}
       onRetry={() => refetch()}

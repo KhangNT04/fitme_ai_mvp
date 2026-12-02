@@ -35,6 +35,7 @@ import {
   Tags,
   CalendarRange,
   Scale,
+  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,7 @@ export const adminIcons: Record<string, React.ComponentType<{ className?: string
   "/admin/community": UsersRound,
   "/admin/shop-chat": MessageCircle,
   "/admin/partnerships": Handshake,
+  "/admin/billing/commerce": Wallet,
   "/admin/billing/plans": CreditCard,
   "/admin/billing/reconcile": Scale,
   "/admin/vouchers": Ticket,

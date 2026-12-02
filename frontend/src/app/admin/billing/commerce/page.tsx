@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,6 +13,7 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
+import { BillingReconcileTable } from "@/components/admin/BillingReconcileTable";
 import { StatCard, StatCardGrid } from "@/components/common/AnalyticsChart";
 import { PortalAdminPage } from "@/components/portal/PortalAdminPage";
 import {
@@ -34,21 +35,14 @@ import { toast } from "@/stores/toast-store";
 import { formatPrice } from "@/utils/format-price";
 import type {
   BillingOrderStatus,
-  BillingReconcileMatchKind,
+  BillingReconcileOrderType,
   BillingReconcileRow,
+  CommerceAudience,
   CommerceOrderRow,
   CommerceSubscriptionRow,
 } from "@/types/billing";
 
 const DAY_OPTIONS = [7, 14, 30, 90] as const;
-
-const MATCH_LABELS: Record<BillingReconcileMatchKind, string> = {
-  MATCH: "Khớp",
-  DB_PAID_PAYOS_UNPAID: "DB PAID, PayOS chưa",
-  PAYOS_PAID_DB_NOT_ACTIVATED: "PayOS PAID, DB chưa kích hoạt",
-  AMOUNT_MISMATCH: "Lệch số tiền",
-  PAYOS_UNAVAILABLE: "Không lấy được PayOS",
-};
 
 const STATUS_LABELS: Record<BillingOrderStatus, string> = {
   PENDING: "Chờ thanh toán",
@@ -69,19 +63,13 @@ function statusVariant(status: string): "success" | "warning" | "outline" | "sec
   return "secondary";
 }
 
-function matchVariant(kind: BillingReconcileMatchKind): "success" | "warning" | "outline" | "secondary" {
-  if (kind === "MATCH") return "success";
-  if (kind === "PAYOS_UNAVAILABLE") return "secondary";
-  if (kind === "AMOUNT_MISMATCH" || kind === "PAYOS_PAID_DB_NOT_ACTIVATED") return "outline";
-  return "warning";
-}
-
 export default function AdminBillingCommercePage() {
   const [days, setDays] = useState<number>(30);
   const [audience, setAudience] = useState<string>("ALL");
   const [status, setStatus] = useState<string>("ALL");
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("orders");
   const queryClient = useQueryClient();
 
   const overviewQuery = useQuery({
@@ -104,16 +92,18 @@ export default function AdminBillingCommercePage() {
     queryKey: ["admin-commerce-subscriptions", audience],
     queryFn: () =>
       adminBillingApi.getCommerceSubscriptions(audience === "ALL" ? undefined : audience),
+    enabled: tab === "subscriptions",
   });
 
   const reconcileQuery = useQuery({
     queryKey: ["admin-billing-reconcile", days],
     queryFn: () => adminBillingApi.getReconcile(days),
+    enabled: tab === "reconcile",
   });
 
   const activateMutation = useMutation({
-    mutationFn: ({ orderType, orderId }: { orderType: string; orderId: string }) =>
-      adminBillingApi.activateCommerceOrder(orderType, orderId),
+    mutationFn: ({ audience, orderId }: { audience: CommerceAudience; orderId: string }) =>
+      adminBillingApi.activateCommerceOrder(audience, orderId),
     onSuccess: () => {
       toast.success("Đã kích hoạt gói theo PayOS");
       void queryClient.invalidateQueries({ queryKey: ["admin-commerce-overview"] });
@@ -124,14 +114,8 @@ export default function AdminBillingCommercePage() {
     onError: (err) => toast.error(getUserErrorMessage(err, "Không kích hoạt được đơn")),
   });
 
-  const loading =
-    overviewQuery.isLoading || ordersQuery.isLoading || subscriptionsQuery.isLoading || reconcileQuery.isLoading;
-  const error = overviewQuery.error || ordersQuery.error || subscriptionsQuery.error || reconcileQuery.error;
-
-  const mismatches = useMemo(
-    () => (reconcileQuery.data ?? []).filter((r) => r.matchKind !== "MATCH"),
-    [reconcileQuery.data],
-  );
+  const loading = overviewQuery.isLoading || ordersQuery.isLoading;
+  const error = overviewQuery.error || ordersQuery.error;
 
   async function handleExport() {
     try {
@@ -154,6 +138,13 @@ export default function AdminBillingCommercePage() {
     }
   }
 
+  function activateFromReconcile(row: BillingReconcileRow) {
+    activateMutation.mutate({
+      audience: row.orderType as BillingReconcileOrderType,
+      orderId: row.orderId,
+    });
+  }
+
   return (
     <PortalAdminPage
       title="Doanh thu & đối soát"
@@ -163,12 +154,10 @@ export default function AdminBillingCommercePage() {
       onRetry={() => {
         void overviewQuery.refetch();
         void ordersQuery.refetch();
-        void subscriptionsQuery.refetch();
-        void reconcileQuery.refetch();
       }}
       skeleton="card"
       headerActions={
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Khoảng thời gian">
           {DAY_OPTIONS.map((d) => (
             <Button key={d} size="sm" variant={days === d ? "default" : "outline"} onClick={() => setDays(d)}>
               {d} ngày
@@ -217,21 +206,17 @@ export default function AdminBillingCommercePage() {
             />
           </StatCardGrid>
 
-          {mismatches.length > 0 && (
-            <div className={portalCardClass + " flex flex-wrap items-center justify-between gap-3 border-amber-200 bg-amber-50/80 p-4 text-sm text-amber-950"}>
-              <div className="flex items-start gap-3">
-                <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                <p>
-                  Có <strong>{mismatches.length}</strong> dòng đối soát không khớp trong {days} ngày.
-                </p>
-              </div>
-              <Button size="sm" variant="outline" asChild>
-                <Link href="/admin/billing/reconcile">Mở đối soát đầy đủ</Link>
-              </Button>
+          <div className={portalCardClass + " flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted-foreground"}>
+            <div className="flex items-start gap-3">
+              <Scale className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <p>Đối soát PayOS chạy khi mở tab tương ứng — không gọi PayOS khi xem KPI/giao dịch.</p>
             </div>
-          )}
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/admin/billing/reconcile">Mở đối soát đầy đủ</Link>
+            </Button>
+          </div>
 
-          <Tabs defaultValue="orders">
+          <Tabs value={tab} onValueChange={setTab}>
             <TabsList>
               <TabsTrigger value="orders">Giao dịch</TabsTrigger>
               <TabsTrigger value="subscriptions">Thuê bao</TabsTrigger>
@@ -253,28 +238,36 @@ export default function AdminBillingCommercePage() {
                 rows={ordersQuery.data ?? []}
                 activatingId={activateMutation.isPending ? activateMutation.variables?.orderId : null}
                 onActivate={(row) =>
-                  activateMutation.mutate({ orderType: row.audience, orderId: row.orderId })
+                  activateMutation.mutate({ audience: row.audience, orderId: row.orderId })
                 }
               />
             </TabsContent>
 
             <TabsContent value="subscriptions">
-              <SubscriptionsTable rows={subscriptionsQuery.data ?? []} />
+              {subscriptionsQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">Đang tải thuê bao…</p>
+              ) : subscriptionsQuery.error ? (
+                <p className="text-sm text-destructive">Không tải được thuê bao.</p>
+              ) : (
+                <SubscriptionsTable rows={subscriptionsQuery.data ?? []} />
+              )}
             </TabsContent>
 
             <TabsContent value="reconcile" className="space-y-4">
-              {mismatches.length > 0 && (
-                <p className="text-sm text-muted-foreground">
-                  Ưu tiên xử lý <strong>PayOS PAID, DB chưa kích hoạt</strong> bằng nút Kích hoạt.
-                </p>
+              <p className="text-sm text-muted-foreground">
+                Ưu tiên xử lý <strong>PayOS PAID, DB chưa kích hoạt</strong> bằng nút Kích hoạt.
+              </p>
+              {reconcileQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">Đang đối soát với PayOS…</p>
+              ) : reconcileQuery.error ? (
+                <p className="text-sm text-destructive">Không đối soát được PayOS.</p>
+              ) : (
+                <BillingReconcileTable
+                  rows={reconcileQuery.data ?? []}
+                  activatingId={activateMutation.isPending ? activateMutation.variables?.orderId : null}
+                  onActivate={activateFromReconcile}
+                />
               )}
-              <ReconcileTable
-                rows={reconcileQuery.data ?? []}
-                activatingId={activateMutation.isPending ? activateMutation.variables?.orderId : null}
-                onActivate={(row) =>
-                  activateMutation.mutate({ orderType: row.orderType, orderId: row.orderId })
-                }
-              />
             </TabsContent>
           </Tabs>
         </div>
@@ -334,8 +327,9 @@ function OrdersToolbar({
           onChange={(e) => onQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onSearch()}
           placeholder="Tìm email, brand, mã PayOS…"
+          aria-label="Tìm giao dịch"
         />
-        <Button size="sm" variant="outline" onClick={onSearch}>
+        <Button size="sm" variant="outline" onClick={onSearch} aria-label="Tìm kiếm">
           <Search className="h-4 w-4" />
         </Button>
       </div>
@@ -371,7 +365,9 @@ function OrdersTable({
             <th className={portalTableThClass}>Trạng thái</th>
             <th className={portalTableThClass}>PayOS</th>
             <th className={portalTableThClass}>Thời gian</th>
-            <th className={portalTableThClass} />
+            <th className={portalTableThClass}>
+              <span className="sr-only">Thao tác</span>
+            </th>
           </tr>
         </PortalDataTableHead>
         <PortalDataTableBody>
@@ -462,71 +458,6 @@ function SubscriptionsTable({ rows }: { rows: CommerceSubscriptionRow[] }) {
               </td>
               <td className={portalTableTdClass}>{formatApiDate(row.startsAt)}</td>
               <td className={portalTableTdClass}>{formatApiDate(row.endsAt)}</td>
-            </tr>
-          ))}
-        </PortalDataTableBody>
-      </PortalDataTable>
-    </div>
-  );
-}
-
-function ReconcileTable({
-  rows,
-  activatingId,
-  onActivate,
-}: {
-  rows: BillingReconcileRow[];
-  activatingId?: string | null;
-  onActivate: (row: BillingReconcileRow) => void;
-}) {
-  if (rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">Không có đơn PENDING/PAID trong kỳ.</p>;
-  }
-  return (
-    <div className={portalCardClass + " overflow-hidden p-0"}>
-      <PortalDataTable>
-        <PortalDataTableHead>
-          <tr>
-            <th className={portalTableThClass}>Loại</th>
-            <th className={portalTableThClass}>Khách / Brand</th>
-            <th className={portalTableThClass}>Số tiền</th>
-            <th className={portalTableThClass}>DB</th>
-            <th className={portalTableThClass}>PayOS</th>
-            <th className={portalTableThClass}>Kết quả</th>
-            <th className={portalTableThClass} />
-          </tr>
-        </PortalDataTableHead>
-        <PortalDataTableBody>
-          {rows.map((row) => (
-            <tr key={`${row.orderType}-${row.orderId}`}>
-              <td className={portalTableTdClass}>{audienceLabel(row.orderType)}</td>
-              <td className={portalTableTdClass}>
-                <p className="font-medium">{row.partyName || "—"}</p>
-                <p className="font-mono text-xs text-muted-foreground">{row.payosOrderCode}</p>
-              </td>
-              <td className={portalTableTdClass + " tabular-nums"}>
-                {formatPrice(row.amountVnd)}
-                {row.payosAmountVnd != null && row.payosAmountVnd !== row.amountVnd ? (
-                  <p className="text-xs text-amber-700">PayOS: {formatPrice(row.payosAmountVnd)}</p>
-                ) : null}
-              </td>
-              <td className={portalTableTdClass}>{row.dbStatus}</td>
-              <td className={portalTableTdClass}>{row.payosStatus ?? "—"}</td>
-              <td className={portalTableTdClass}>
-                <Badge variant={matchVariant(row.matchKind)}>{MATCH_LABELS[row.matchKind]}</Badge>
-              </td>
-              <td className={portalTableTdClass}>
-                {row.matchKind === "PAYOS_PAID_DB_NOT_ACTIVATED" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={activatingId === row.orderId}
-                    onClick={() => onActivate(row)}
-                  >
-                    {activatingId === row.orderId ? "…" : "Kích hoạt"}
-                  </Button>
-                ) : null}
-              </td>
             </tr>
           ))}
         </PortalDataTableBody>

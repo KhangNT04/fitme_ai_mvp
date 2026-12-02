@@ -70,10 +70,10 @@ public class AdminBillingController {
         return ApiResponse.ok(billingCommerceService.subscriptions(audience));
     }
 
-    @PostMapping("/commerce/orders/{orderType}/{orderId}/activate")
-    public ApiResponse<CommerceOrderRowDto> activateOrder(@PathVariable String orderType,
+    @PostMapping("/commerce/orders/{audience}/{orderId}/activate")
+    public ApiResponse<CommerceOrderRowDto> activateOrder(@PathVariable String audience,
                                                           @PathVariable UUID orderId) {
-        return ApiResponse.ok(billingCommerceService.activate(orderType, orderId));
+        return ApiResponse.ok(billingCommerceService.activate(audience, orderId));
     }
 
     @GetMapping("/plans")

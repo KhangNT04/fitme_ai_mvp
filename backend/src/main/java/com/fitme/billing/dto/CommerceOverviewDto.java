@@ -12,8 +12,7 @@ public record CommerceOverviewDto(
         long totalRecordedRevenueVnd,
         long totalPaidTransactions,
         long pendingOrders,
-        long closedUnpaidOrders,
-        long reconcileMismatches
+        long closedUnpaidOrders
 ) {
     @Builder
     public record AudienceSlice(

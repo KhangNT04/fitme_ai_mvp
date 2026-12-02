@@ -1,6 +1,5 @@
 package com.fitme.billing.service;
 
-import com.fitme.billing.dto.BillingReconcileMatchKind;
 import com.fitme.billing.dto.CommerceOrderRowDto;
 import com.fitme.billing.dto.CommerceOverviewDto;
 import com.fitme.billing.dto.CommerceSubscriptionRowDto;
@@ -15,7 +14,6 @@ import com.fitme.common.time.AppClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -37,11 +35,11 @@ public class BillingCommerceService {
 
     private static final int MAX_DAYS = 90;
     private static final int MAX_ORDERS = 500;
+    private static final int MAX_SUBSCRIPTIONS = 500;
 
     private final JdbcTemplate jdbc;
     private final FitMeProperties properties;
     private final AppClock clock;
-    private final BillingReconcileService reconcileService;
     private final PayOsClient payOsClient;
     private final ConsumerSubscriptionService consumerSubscriptionService;
     private final BrandPlusService brandPlusService;
@@ -80,10 +78,6 @@ public class BillingCommerceService {
                 count("SELECT COUNT(*) FROM brand_billing_orders"
                         + " WHERE status IN ('FAILED','CANCELLED','EXPIRED') AND created_at >= ?", from));
 
-        long mismatches = reconcileService.reconcile(window).stream()
-                .filter(r -> r.matchKind() != BillingReconcileMatchKind.MATCH)
-                .count();
-
         return CommerceOverviewDto.builder()
                 .rangeDays(window)
                 .payosMock(properties.getPayos().isMock())
@@ -94,7 +88,6 @@ public class BillingCommerceService {
                 .totalPaidTransactions(consumer.paidTransactions() + brand.paidTransactions())
                 .pendingOrders(consumer.pendingOrders() + brand.pendingOrders())
                 .closedUnpaidOrders(consumer.closedUnpaidOrders() + brand.closedUnpaidOrders())
-                .reconcileMismatches(mismatches)
                 .build();
     }
 
@@ -121,7 +114,7 @@ public class BillingCommerceService {
             rows = rows.stream().filter(row -> matchesQuery(row, query)).toList();
         }
         if (rows.size() > MAX_ORDERS) {
-            return rows.subList(0, MAX_ORDERS);
+            return List.copyOf(rows.subList(0, MAX_ORDERS));
         }
         return rows;
     }
@@ -213,69 +206,69 @@ public class BillingCommerceService {
             Instant be = b.endsAt() == null ? Instant.EPOCH : b.endsAt();
             return be.compareTo(ae);
         });
+        if (rows.size() > MAX_SUBSCRIPTIONS) {
+            return List.copyOf(rows.subList(0, MAX_SUBSCRIPTIONS));
+        }
         return rows;
     }
 
     /**
      * Manual ops fix when PayOS already shows PAID but FitMe still PENDING (missed webhook).
+     * PayOS is verified outside any transaction; {@code handlePaid} opens its own short TX.
      */
-    @Transactional
-    public CommerceOrderRowDto activate(String orderType, UUID orderId) {
-        String type = normalizeAudience(orderType);
+    public CommerceOrderRowDto activate(String audience, UUID orderId) {
+        String type = normalizeAudience(audience);
         if (type == null) {
-            throw new BusinessException("Loại đơn không hợp lệ");
-        }
-        long orderCode;
-        long amountVnd;
-        if ("CONSUMER".equals(type)) {
-            var row = jdbc.query("""
-                    SELECT payos_order_code, amount_vnd, status FROM consumer_billing_orders WHERE id = ?
-                    """, rs -> rs.next() ? new Object[]{
-                    rs.getLong("payos_order_code"), rs.getLong("amount_vnd"), rs.getString("status")
-            } : null, orderId);
-            if (row == null) {
-                throw new NotFoundException("Đơn thanh toán không tồn tại");
-            }
-            orderCode = (long) row[0];
-            amountVnd = (long) row[1];
-            if ("PAID".equals(row[2])) {
-                return findOrder(type, orderId);
-            }
-        } else {
-            var row = jdbc.query("""
-                    SELECT order_code, amount, status FROM brand_billing_orders WHERE id = ?
-                    """, rs -> rs.next() ? new Object[]{
-                    rs.getLong("order_code"), rs.getLong("amount"), rs.getString("status")
-            } : null, orderId);
-            if (row == null) {
-                throw new NotFoundException("Đơn thanh toán không tồn tại");
-            }
-            orderCode = (long) row[0];
-            amountVnd = (long) row[1];
-            if ("PAID".equals(row[2])) {
-                return findOrder(type, orderId);
-            }
+            throw new BusinessException("Đối tượng không hợp lệ (CONSUMER|BRAND)");
         }
 
-        Optional<PayOsPaymentStatus> payos = payOsClient.getPaymentByOrderCode(orderCode);
+        OrderLookup lookup = lookupPendingOrPaid(type, orderId);
+        if ("PAID".equals(lookup.status())) {
+            return findOrder(type, orderId);
+        }
+
+        Optional<PayOsPaymentStatus> payos = payOsClient.getPaymentByOrderCode(lookup.orderCode());
         if (payos.isEmpty() && properties.getPayos().isMock()) {
-            payos = Optional.of(new PayOsPaymentStatus(BillingOrderStatus.PAID.name(), amountVnd, true));
+            payos = Optional.of(new PayOsPaymentStatus(BillingOrderStatus.PAID.name(), lookup.amountVnd(), true));
         }
         if (payos.isEmpty() || !payos.get().paid()) {
             throw new BusinessException("PayOS chưa xác nhận PAID cho đơn này — không thể kích hoạt tay");
         }
         Long payosAmount = payos.get().amountVnd();
-        if (payosAmount != null && payosAmount < amountVnd) {
+        if (payosAmount != null && payosAmount < lookup.amountVnd()) {
             throw new BusinessException("Số tiền PayOS thấp hơn đơn trong hệ thống — không kích hoạt");
         }
 
         boolean claimed = "CONSUMER".equals(type)
-                ? consumerSubscriptionService.handlePaid(orderCode, payosAmount)
-                : brandPlusService.handlePaid(orderCode, payosAmount);
+                ? consumerSubscriptionService.handlePaid(lookup.orderCode(), payosAmount)
+                : brandPlusService.handlePaid(lookup.orderCode(), payosAmount);
         if (!claimed) {
             throw new NotFoundException("Đơn thanh toán không tồn tại");
         }
         return findOrder(type, orderId);
+    }
+
+    private OrderLookup lookupPendingOrPaid(String type, UUID orderId) {
+        if ("CONSUMER".equals(type)) {
+            OrderLookup row = jdbc.query("""
+                    SELECT payos_order_code, amount_vnd, status FROM consumer_billing_orders WHERE id = ?
+                    """, rs -> rs.next() ? new OrderLookup(
+                    rs.getLong("payos_order_code"), rs.getLong("amount_vnd"), rs.getString("status")
+            ) : null, orderId);
+            if (row == null) {
+                throw new NotFoundException("Đơn thanh toán không tồn tại");
+            }
+            return row;
+        }
+        OrderLookup row = jdbc.query("""
+                SELECT order_code, amount, status FROM brand_billing_orders WHERE id = ?
+                """, rs -> rs.next() ? new OrderLookup(
+                rs.getLong("order_code"), rs.getLong("amount"), rs.getString("status")
+        ) : null, orderId);
+        if (row == null) {
+            throw new NotFoundException("Đơn thanh toán không tồn tại");
+        }
+        return row;
     }
 
     private CommerceOrderRowDto findOrder(String audience, UUID orderId) {
@@ -348,18 +341,20 @@ public class BillingCommerceService {
     }
 
     private void loadConsumerOrders(Instant since, String statusFilter, List<CommerceOrderRowDto> rows) {
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
                 SELECT o.id, o.payos_order_code, o.status, o.amount_vnd, o.created_at, o.paid_at,
                        o.payos_payment_link_id, u.id AS party_id, u.display_name, u.email, p.name AS plan_name
                 FROM consumer_billing_orders o
                 JOIN user_accounts u ON u.id = o.user_id
                 LEFT JOIN billing_plans p ON p.id = o.plan_id
                 WHERE o.created_at >= ?
-                """ + statusClause(statusFilter) + """
-                ORDER BY o.created_at DESC
-                LIMIT ?
-                """;
-        jdbc.query(sql, rs -> {
+                """);
+        List<Object> args = new ArrayList<>();
+        args.add(Timestamp.from(since));
+        appendStatusFilter(sql, args, statusFilter);
+        sql.append(" ORDER BY o.created_at DESC");
+
+        jdbc.query(sql.toString(), rs -> {
             while (rs.next()) {
                 String linkId = rs.getString("payos_payment_link_id");
                 rows.add(CommerceOrderRowDto.builder()
@@ -381,11 +376,11 @@ public class BillingCommerceService {
                         .build());
             }
             return null;
-        }, Timestamp.from(since), MAX_ORDERS);
+        }, args.toArray());
     }
 
     private void loadBrandOrders(Instant since, String statusFilter, List<CommerceOrderRowDto> rows) {
-        String sql = """
+        StringBuilder sql = new StringBuilder("""
                 SELECT o.id, o.order_code, o.status, o.amount, o.list_price, o.discount_percent_applied,
                        o.created_at, o.paid_at, o.payos_payment_link_id,
                        b.id AS party_id, b.name AS brand_name, p.name AS plan_name, v.code AS voucher_code
@@ -394,11 +389,13 @@ public class BillingCommerceService {
                 LEFT JOIN billing_plans p ON p.id = o.plan_id
                 LEFT JOIN brand_vouchers v ON v.id = o.voucher_id
                 WHERE o.created_at >= ?
-                """ + statusClause(statusFilter) + """
-                ORDER BY o.created_at DESC
-                LIMIT ?
-                """;
-        jdbc.query(sql, rs -> {
+                """);
+        List<Object> args = new ArrayList<>();
+        args.add(Timestamp.from(since));
+        appendStatusFilter(sql, args, statusFilter);
+        sql.append(" ORDER BY o.created_at DESC");
+
+        jdbc.query(sql.toString(), rs -> {
             while (rs.next()) {
                 String linkId = rs.getString("payos_payment_link_id");
                 rows.add(CommerceOrderRowDto.builder()
@@ -420,17 +417,19 @@ public class BillingCommerceService {
                         .build());
             }
             return null;
-        }, Timestamp.from(since), MAX_ORDERS);
+        }, args.toArray());
     }
 
-    private static String statusClause(String statusFilter) {
+    private static void appendStatusFilter(StringBuilder sql, List<Object> args, String statusFilter) {
         if (statusFilter == null) {
-            return "";
+            return;
         }
         if ("CLOSED_UNPAID".equals(statusFilter)) {
-            return " AND o.status IN ('FAILED','CANCELLED','EXPIRED') ";
+            sql.append(" AND o.status IN ('FAILED','CANCELLED','EXPIRED') ");
+            return;
         }
-        return " AND o.status = '" + statusFilter + "' ";
+        sql.append(" AND o.status = ? ");
+        args.add(statusFilter);
     }
 
     private static boolean matchesQuery(CommerceOrderRowDto row, String q) {
@@ -520,5 +519,8 @@ public class BillingCommerceService {
 
     private static Instant toInstant(Timestamp ts) {
         return ts == null ? null : ts.toInstant();
+    }
+
+    private record OrderLookup(long orderCode, long amountVnd, String status) {
     }
 }

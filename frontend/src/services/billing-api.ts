@@ -93,8 +93,11 @@ export const adminBillingApi = {
     const data = unwrap<CommerceSubscriptionRow[]>(res);
     return Array.isArray(data) ? data : [];
   },
-  activateCommerceOrder: async (orderType: string, orderId: string): Promise<CommerceOrderRow> => {
-    const res = await apiClient.post(`/admin/billing/commerce/orders/${orderType}/${orderId}/activate`);
+  activateCommerceOrder: async (
+    audience: "CONSUMER" | "BRAND",
+    orderId: string,
+  ): Promise<CommerceOrderRow> => {
+    const res = await apiClient.post(`/admin/billing/commerce/orders/${audience}/${orderId}/activate`);
     return unwrap(res);
   },
 };

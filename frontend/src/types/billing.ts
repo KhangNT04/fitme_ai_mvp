@@ -51,7 +51,6 @@ export interface CommerceOverview {
   totalPaidTransactions: number;
   pendingOrders: number;
   closedUnpaidOrders: number;
-  reconcileMismatches: number;
 }
 
 export interface CommerceOrderRow {

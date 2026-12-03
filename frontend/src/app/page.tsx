@@ -90,9 +90,10 @@ export default function HomePage() {
   const router = useRouter();
   const { ensureSession } = useEnsureSession();
 
-  const handleStartConsultation = async () => {
-    await ensureSession();
+  const handleStartConsultation = () => {
+    // Navigate immediately so the CTA never feels dead on a slow/cold session bootstrap.
     router.push("/ai/start");
+    void ensureSession();
   };
 
   return (

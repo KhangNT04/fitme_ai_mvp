@@ -15,12 +15,16 @@ function persistSessionToken(token: string): void {
   }
 }
 
-function purgeExpiredAuthTokens(): void {
+async function purgeExpiredAuthTokens(): Promise<void> {
   if (typeof window === "undefined") return;
   const access = localStorage.getItem(AUTH_TOKEN_KEY);
   const refresh = localStorage.getItem(AUTH_REFRESH_KEY);
   if (access && isJwtExpired(access) && (!refresh || isJwtExpired(refresh))) {
-    useAuthStore.getState().clearAuth();
+    // Never block guest CTAs on a hung portal-cookie cleanup.
+    await Promise.race([
+      useAuthStore.getState().clearAuth(),
+      new Promise<void>((resolve) => window.setTimeout(resolve, 1500)),
+    ]);
   } else if (access && isJwtExpired(access)) {
     localStorage.removeItem(AUTH_TOKEN_KEY);
   }
@@ -34,7 +38,7 @@ export function useEnsureSession() {
   const setSessionId = useConsultationStore((s) => s.setSessionId);
 
   const ensureSession = useCallback(async () => {
-    purgeExpiredAuthTokens();
+    await purgeExpiredAuthTokens();
 
     const createFresh = async () => {
       const newSession = await sessionApi.createAnonymous();

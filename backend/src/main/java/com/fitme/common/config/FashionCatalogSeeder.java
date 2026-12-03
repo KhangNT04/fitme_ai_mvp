@@ -348,10 +348,20 @@ public class FashionCatalogSeeder {
         List<String> sourceUrls = galleryOf(entry);
         String tryOnSource = null;
         if (isTryOnCategory(entry.category)) {
-            tryOnSource = sourceUrls.stream()
-                    .filter(source -> catalogMediaService.refersTo(brandTryOnPick, source))
-                    .findFirst()
-                    .orElse(entry.tryOnImage);
+            // Seed tryOnImage is source of truth for catalog-managed sync. Only fall back to the
+            // previous TRY_ON URL when the seed entry did not specify one (legacy rows).
+            if (entry.tryOnImage != null && !entry.tryOnImage.isBlank()) {
+                tryOnSource = sourceUrls.stream()
+                        .filter(source -> catalogMediaService.refersTo(entry.tryOnImage, source)
+                                || source.equals(entry.tryOnImage))
+                        .findFirst()
+                        .orElse(entry.tryOnImage);
+            } else {
+                tryOnSource = sourceUrls.stream()
+                        .filter(source -> catalogMediaService.refersTo(brandTryOnPick, source))
+                        .findFirst()
+                        .orElse(null);
+            }
         }
 
         boolean tryOnSaved = false;

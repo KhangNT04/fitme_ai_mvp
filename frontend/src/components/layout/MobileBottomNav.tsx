@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { getActiveMobileNavTab, shouldShowBottomNav } from "@/lib/mobile-chrome";
 import { isTryOnNavContext, isTryOnNavContextFromUrl } from "@/lib/nav-context";
 import { useAuthStore } from "@/stores/auth-store";
+import { isJwtExpired } from "@/lib/jwt-expiry";
 
 function subscribeNavHistory(callback: () => void): () => void {
   window.addEventListener("fitme-nav-history", callback);
@@ -26,7 +27,7 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const accessToken = useAuthStore((s) => s.accessToken);
-  const isAuthed = !!accessToken;
+  const isAuthed = !!accessToken && !isJwtExpired(accessToken);
   // Server + hydration render use the URL only; sessionStorage-based context is applied after mount.
   const preferTryOn = useSyncExternalStore(
     subscribeNavHistory,

@@ -20,11 +20,16 @@ export function useSavedProfiles(options?: { enabled?: boolean }) {
   useEffect(() => {
     let active = true;
     void (async () => {
-      await ensureSession();
-      if (isAuthenticated) {
-        await linkAnonymousSession();
+      try {
+        await ensureSession();
+        if (isAuthenticated) {
+          await linkAnonymousSession();
+        }
+      } catch {
+        // Session bootstrap is best-effort; unblock profile queries either way.
+      } finally {
+        if (active) setSessionReady(true);
       }
-      if (active) setSessionReady(true);
     })();
     return () => {
       active = false;

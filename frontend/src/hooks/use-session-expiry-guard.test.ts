@@ -96,6 +96,20 @@ describe("useSessionExpiryGuard", () => {
     expect(replaceMock).toHaveBeenCalledWith("/auth/login?redirect=%2Fprofile&expired=1");
   });
 
+  it("keeps public consumer flows as guest instead of trapping on login", async () => {
+    currentPathname = "/ai/start";
+
+    renderHook(() => useSessionExpiryGuard());
+
+    await act(async () => {
+      window.dispatchEvent(new Event(AUTH_SESSION_EXPIRED_EVENT));
+    });
+
+    expect(replaceMock).toHaveBeenCalledWith("/ai/start");
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(useAuthStore.getState().accessToken).toBeNull();
+  });
+
   it("signs out once even when the expiry is reported repeatedly", async () => {
     renderHook(() => useSessionExpiryGuard());
 

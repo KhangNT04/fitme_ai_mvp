@@ -16,12 +16,23 @@ function signInPathFor(pathname: string): string {
 }
 
 /**
- * Ends the session the moment it can no longer be renewed: the viewer is signed out and sent to
- * the sign-in page instead of staring at a page that only reports "not found".
+ * Consumer routes that still need an account after the session dies.
+ * Public flows (AI tư vấn, khám phá, thử mặc…) continue as guest instead of
+ * trapping the viewer on a login page they may never have asked for.
+ */
+function requiresSignInOnExpiry(pathname: string): boolean {
+  if (pathname.startsWith("/admin") || pathname.startsWith("/brand")) return true;
+  if (pathname.startsWith("/profile")) return true;
+  if (pathname.startsWith("/messages")) return true;
+  if (pathname.startsWith("/rewards")) return true;
+  return false;
+}
+
+/**
+ * Ends the session the moment it can no longer be renewed.
  *
- * The guard watches for two things:
- *  - the API client reporting that the refresh token was rejected (401 on refresh),
- *  - the stored refresh token quietly expiring while the tab sits idle.
+ * Portal / account pages send the viewer to sign-in. Public consumer pages clear
+ * the dead tokens and stay put so Tư vấn AI / Đăng nhập CTAs work again as guest.
  */
 export function useSessionExpiryGuard(): void {
   const router = useRouter();
@@ -42,6 +53,12 @@ export function useSessionExpiryGuard(): void {
       // The portal cookies gate the admin/brand routes: they must be gone before the redirect,
       // otherwise the middleware would bounce the viewer straight back to the dashboard.
       await useAuthStore.getState().clearAuth();
+
+      if (!requiresSignInOnExpiry(pathname)) {
+        // Guest-capable surface: drop the broken session and reload so CTA chrome resets.
+        router.replace(pathname || "/");
+        return;
+      }
 
       const target = signInPathFor(pathname);
       // Keep the intended destination so the viewer lands back where they were.

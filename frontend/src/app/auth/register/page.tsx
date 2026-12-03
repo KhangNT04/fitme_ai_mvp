@@ -43,7 +43,7 @@ function RegisterForm() {
     queryFn: () => authApi.getCaptcha(),
     staleTime: Infinity,
     gcTime: 0,
-    retry: false,
+    retry: 2,
     refetchOnWindowFocus: false,
   });
   const captchaLoading = captchaQuery.isFetching;

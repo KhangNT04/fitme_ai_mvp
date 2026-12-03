@@ -19,6 +19,7 @@ import {
   isPortalAuthRoute,
 } from "@/lib/portal-nav";
 import { useAuthStore } from "@/stores/auth-store";
+import { isJwtExpired } from "@/lib/jwt-expiry";
 import { cn } from "@/lib/utils";
 import { consumerShellMaxWidthClass, portalShellMaxWidthClass } from "@/lib/design-tokens";
 import { isCompactHeader } from "@/lib/mobile-chrome";
@@ -191,7 +192,8 @@ export function Header() {
   const pathname = usePathname() ?? "/";
   const user = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
-  const isAuthed = !!accessToken;
+  // Treat clock-expired JWTs as guest so Login / Tư vấn AI stay usable.
+  const isAuthed = !!accessToken && !isJwtExpired(accessToken);
   const compactMobile = isCompactHeader(pathname);
 
   const consumerAuthed = isAuthed && !isPortalAppRoute(pathname);

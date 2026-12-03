@@ -34,6 +34,9 @@ export function StoreHydration() {
 
       if (access && isJwtExpired(access)) {
         localStorage.removeItem(AUTH_TOKEN_KEY);
+        // Drop the dead access token from the store so chrome flips to guest CTAs
+        // while a still-valid refresh token can silently renew on the next API call.
+        useAuthStore.setState({ accessToken: null });
       }
       if (refresh && !isJwtExpired(refresh)) {
         localStorage.setItem(AUTH_REFRESH_KEY, refresh);

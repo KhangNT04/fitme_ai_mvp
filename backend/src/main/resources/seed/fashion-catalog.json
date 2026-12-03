@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "retiredBrands": [
     "k-style-house",
     "linen-muse",
@@ -15479,6 +15479,393 @@
           "targetGender": "UNISEX",
           "purchaseUrl": "https://mentallab.vn/products/mental-refind-sweater-shirt",
           "purchaseChannel": "BRAND_WEBSITE",
+          "sponsored": false
+        }
+      ]
+    },
+    {
+      "key": "godmother",
+      "name": "GODMOTHER",
+      "ownerEmail": "godmother@fitme.ai",
+      "description": "Local brand streetwear / Korean casual unisex Việt Nam: áo thun cotton, khoác kaki – dạ – da, hoodie zip và quần jeans ống rộng. Sản phẩm đồng bộ từ shop Shopee Preferred+ godmother.official.",
+      "logoUrl": "https://down-vn.img.susercontent.com/file/vn-11134004-81ztc-mo3iaz0jwv0m12",
+      "websiteUrl": null,
+      "shopeeUrl": "https://shopee.vn/godmother.official",
+      "products": [
+        {
+          "itemId": "19787998337",
+          "name": "Áo thun trơn cotton 250gsm GODMOTHER TSS24001MA",
+          "description": "Áo thun trơn cotton 250gsm GODMOTHER TSS24001MA của GODMOTHER. Chất liệu cotton. Form oversize. Màu: Đen, Trắng, Kem, Nâu, Navy. Size: XS, S, M, L, XL. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Áo",
+          "price": 119000,
+          "material": "Cotton",
+          "fitType": "OVERSIZE",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lve2hc8ryz6593",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ra0g-m7sse27ldltyd8",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lzhib93z6owxa9",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lzij71qgrd0h3f",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lzhifdw5gklp49",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lyd869czv8st8a",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lnqn1l5mu2nh6d",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lnqn1l5mr9ila4",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7qukw-lg9k79viu86v8c"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7qukw-lg9k79viu86v8c",
+          "colors": [
+            "Đen",
+            "Trắng",
+            "Kem",
+            "Nâu",
+            "Navy"
+          ],
+          "sizes": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.19787998337",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "29007772215",
+          "name": "Áo khoác kaki crop có cúc GODMOTHER KKCUC",
+          "description": "Áo khoác kaki crop có cúc GODMOTHER KKCUC của GODMOTHER. Chất liệu kaki. Form rộng thoải mái. Màu: Đen, Nâu, Beige, Xám. Size: 2, 3, 4. Hợp phong cách Minimal, dịp đi cafe.",
+          "category": "Áo khoác",
+          "price": 328000,
+          "material": "Kaki",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mvvmt6n83nyeec",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m3li10txzrmw59",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m3lil912d3g571",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mv8ge3mkj7d0f1",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mv8getr54lqba1",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mv8gdsnqutqfa7",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mv8genjjxo90cd",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m1dl8re78cnw57",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m1dla7gr2kv04d"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m1dla7gr2kv04d",
+          "colors": [
+            "Đen",
+            "Nâu",
+            "Beige",
+            "Xám"
+          ],
+          "sizes": [
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Minimal",
+          "occasionTag": "Đi cafe",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.29007772215",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "25124115431",
+          "name": "Áo thun form boxy cotton 250gsm GODMOTHER",
+          "description": "Áo thun form boxy cotton 250gsm GODMOTHER của GODMOTHER. Chất liệu cotton. Form oversize. Màu: Trắng, Đen, Xám, Nâu. Size: 1, 2, 3, 4. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Áo",
+          "price": 129000,
+          "material": "Cotton",
+          "fitType": "OVERSIZE",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqeka01pxwjw82",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lzijz0m5b9e5f5",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lwcfcbnhdwbf57",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lwcfcbnhi40r75",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lwcfcbnhfavvac",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lzijz0m5qpwh19",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lwcg803cj0t5cd",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms3x95qstqma82",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lxxe7ml33krd6b"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lxxe7ml33krd6b",
+          "colors": [
+            "Trắng",
+            "Đen",
+            "Xám",
+            "Nâu"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.25124115431",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "55316449616",
+          "name": "Áo khoác dạ cổ cao GODMOTHER OWF26010",
+          "description": "Áo khoác dạ cổ cao GODMOTHER OWF26010 của GODMOTHER. Chất liệu dạ. Form rộng thoải mái. Màu: Đen, Xám. Size: 2, 3, 4. Hợp phong cách Korean Casual, dịp đi cafe.",
+          "category": "Áo khoác",
+          "price": 249000,
+          "material": "Dạ",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mu1tguvwo4ck97",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v8pr360oy16",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v8vel1af611",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v88nqzqpz5a",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v88aek45jaf",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v881nn2m93f",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v8ikj5tl202",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v886ivf2g6c",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v86ql84xzb4"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-ms6v86ql84xzb4",
+          "colors": [
+            "Đen",
+            "Xám"
+          ],
+          "sizes": [
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Korean Casual",
+          "occasionTag": "Đi cafe",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.55316449616",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "26306184023",
+          "name": "Áo sweater cổ lọ nỉ 2 da GODMOTHER COLO",
+          "description": "Áo sweater cổ lọ nỉ 2 da GODMOTHER COLO của GODMOTHER. Chất liệu nỉ. Form oversize. Màu: Xám, Đen. Size: 2, 3, 4. Hợp phong cách Korean Casual, dịp dạo phố.",
+          "category": "Áo",
+          "price": 229000,
+          "material": "Nỉ",
+          "fitType": "OVERSIZE",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqejk4q7hvd71d",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m55r0ndq2piw3e",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi1d5lrfrq4m57",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi1d644j5amd9e",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12a79pr6ljzfc",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12a6xm4w2ov2d",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12a6irgmihn55",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12a83clte3jaa",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12amvy8f47va5"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-m12amvy8f47va5",
+          "colors": [
+            "Xám",
+            "Đen"
+          ],
+          "sizes": [
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Korean Casual",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.26306184023",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "23392558508",
+          "name": "Áo khoác da GODMOTHER Leather Jacket AD",
+          "description": "Áo khoác da GODMOTHER Leather Jacket AD của GODMOTHER. Chất liệu da. Form rộng thoải mái. Màu: Đen, Nâu. Size: 1, 2, 3, 4. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Áo khoác",
+          "price": 319000,
+          "material": "Da",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqekdojpk5xq47",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi3zzgdk7i8822",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi3zzgds622s72",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi3zzgdk63nsa8",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi3zzgdk8wsob8",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mi3zzgdkabd345",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mil5u8vyf401bc",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mil9ss0yp53bfc"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-820l4-mil5u8vyf401bc",
+          "colors": [
+            "Đen",
+            "Nâu"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.23392558508",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "42257396706",
+          "name": "Quần dài vải gió nhăn ống rộng GODMOTHER QVN-D",
+          "description": "Quần dài vải gió nhăn ống rộng GODMOTHER QVN-D của GODMOTHER. Chất liệu nylon. Form rộng thoải mái. Màu: Đen, Beige. Size: 1, 2, 3, 4. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Quần",
+          "price": 179000,
+          "material": "Nylon",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqeikm3wj475f0",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mn0vv6xau4g811",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqtxwmno6wz51",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqty272q7sze8",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqtxnmjzjewe7",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqtxe6inimca5",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqtxe6hekg39d",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmqtyf9bjjeo81",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-mbq1sd3kt42db5"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-mbq1sd3kt42db5",
+          "colors": [
+            "Đen",
+            "Beige"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.42257396706",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "57614334644",
+          "name": "Hoodie zip form rộng nỉ chân cua GODMOTHER HDF26001",
+          "description": "Hoodie zip form rộng nỉ chân cua GODMOTHER HDF26001 của GODMOTHER. Chất liệu nỉ. Form oversize. Màu: Đen, Xám, Navy. Size: 1, 2, 3, 4. Hợp phong cách Korean Casual, dịp dạo phố.",
+          "category": "Áo khoác",
+          "price": 299000,
+          "material": "Nỉ",
+          "fitType": "OVERSIZE",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mtxlsaqtlsei73",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mtxmnz6paj2acc",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mt4y2jbii87e13",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mt4y3uftzuv6d8",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-msz1p9vfdxxmf5",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-msz1x9gm2zutee",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-msz0oqo751xg09",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqvn5uqrk00a1a",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-msz0ntsyfm6856"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-msz0ntsyfm6856",
+          "colors": [
+            "Đen",
+            "Xám",
+            "Navy"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Korean Casual",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.57614334644",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "27379149842",
+          "name": "Quần denim đen form rộng GODMOTHER DMJEAN",
+          "description": "Quần denim đen form rộng GODMOTHER DMJEAN của GODMOTHER. Chất liệu denim. Form rộng thoải mái. Màu: Đen, Xanh. Size: 1, 2, 3, 4. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Quần",
+          "price": 289000,
+          "material": "Denim",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mqelfov4snwte7",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-md2r7hniwhwt0e",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ras8-md2r7hn8wwj1e9",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmpxfrrp50qp20",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmpxfrsciewwbd",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmpxfrst90jo11",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmpxfrstww7a4a",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mmpxfgg67dvpbd",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7ra0g-m77pqashsfug7b"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7ra0g-m77pqashsfug7b",
+          "colors": [
+            "Đen",
+            "Xanh"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.27379149842",
+          "purchaseChannel": "SHOPEE",
+          "sponsored": false
+        },
+        {
+          "itemId": "25863581520",
+          "name": "Quần short jeans wide leg GODMOTHER SJEANS",
+          "description": "Quần short jeans wide leg GODMOTHER SJEANS của GODMOTHER. Chất liệu denim. Form rộng thoải mái. Màu: Xanh, Đen, Xám. Size: 1, 2, 3, 4. Hợp phong cách Streetwear, dịp dạo phố.",
+          "category": "Quần",
+          "price": 229000,
+          "material": "Denim",
+          "fitType": "RELAXED",
+          "images": [
+            "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mq637pxzltl853",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lvv7307sjw7v68",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lvv7307slasb6c",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-lvv7307sihnfbe",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve17sk5ufc",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve183spe49",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve17tyqa0d",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve17y6fm07",
+            "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve17r5lec4"
+          ],
+          "tryOnImage": "https://down-vn.img.susercontent.com/file/vn-11134207-7r98o-luiqve17r5lec4",
+          "colors": [
+            "Xanh",
+            "Đen",
+            "Xám"
+          ],
+          "sizes": [
+            "1",
+            "2",
+            "3",
+            "4"
+          ],
+          "styleTag": "Streetwear",
+          "occasionTag": "Dạo phố",
+          "targetGender": "UNISEX",
+          "purchaseUrl": "https://shopee.vn/product-i.703090265.25863581520",
+          "purchaseChannel": "SHOPEE",
           "sponsored": false
         }
       ]

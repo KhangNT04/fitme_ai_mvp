@@ -32,7 +32,7 @@ public class FashionCatalogSeeder {
 
     private static final Logger log = LoggerFactory.getLogger(FashionCatalogSeeder.class);
     /** Bump when seeded product fields change so existing databases re-sync on startup. */
-    private static final String CATALOG_META_TAG = "catalog-v10";
+    private static final String CATALOG_META_TAG = "catalog-v11";
     private static final List<String> DEFAULT_SIZES = List.of("S", "M", "L", "XL");
     private static final List<String> STANDARD_SIZES = List.of("XS", "S", "M", "L", "XL", "XXL", "XXXL");
     /** Per size (same order as STANDARD_SIZES): chest, waist, hip, heightMin, heightMax, weightMin, weightMax. */

@@ -1,6 +1,8 @@
 # Admin System Overview activity seed
 
-Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư viện ảnh phối đồ**, and brand-portal funnels so the live admin + partner dashboards reflect plausible usage — biased toward real partners **XIII Elements** and **HOWS**.
+Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư viện ảnh phối đồ**, and brand-portal funnels so the live admin + partner dashboards reflect plausible usage — biased toward Plus partners **XIII Elements**, **HOWS**, **Mental Lab**, and **GODMOTHER**.
+
+For Brand Plus subscriptions + lead/sold funnels specific to those four shops, also run [`PARTNER_PLUS_ACTIVITY_SEED.md`](./PARTNER_PLUS_ACTIVITY_SEED.md).
 
 ## How metrics are computed
 
@@ -24,18 +26,18 @@ Fills **Sức khỏe nền tảng** (AI consultations / AI try-on), **Thư việ
 
 > Older `seed-demo-world.py` wrote `demo.try_on` events, which **do not** increment overview AI counters. Prefer this script for overview, or re-apply an updated demo world. This script also **rebuilds** `site_visits` and recent `user_activity_days` so traffic/growth charts do not cliff after the last demo-world apply.
 
-## Partner bias (XIII Elements + HOWS)
+## Partner bias (4 Plus shops)
 
-Detected by brand **name** at generate time (`XIII…` / `HOWS` / `Hows…`), not hardcoded UUIDs.
+Detected by brand **name** at generate time (`XIII…` / `HOWS` / `Mental Lab` / `GODMOTHER`), not hardcoded UUIDs.
 
 | Knob | Approx. value |
 |------|----------------|
-| Partner share of product-linked events | **~68%** (target band 60–75%) |
-| XIII within partner picks | **~43%** (uplift vs ~9% of partner SKU count) |
+| Partner share of product-linked events | **~70%** (target band 60–75%) |
+| Within partner picks | HOWS ~38% · XIII ~27% · Mental Lab ~22% · GODMOTHER ~13% |
 | Remaining activity | Other approved brands (Regods, Teelab, …) |
 | Pending moderation | Synthetic *non-partner* brands only |
 
-Prod catalog reference (typical): XIII Elements ≈ 33 active SKUs, HOWS ≈ 318, other brands ≈ 70.
+Prod catalog reference (typical): HOWS ≈ 318, Mental Lab ≈ 35, XIII ≈ 33, GODMOTHER ≈ 10.
 
 ## Scripts
 

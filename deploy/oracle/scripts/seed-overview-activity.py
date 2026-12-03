@@ -11,9 +11,10 @@ Dashboard wiring (AnalyticsService / GalleryService / BrandCustomerMetricsServic
   - Traffic page  = site_visits (sticky visitor_ids → returning visitors > 0)
   - Growth page   = user_activity_days (DAU/WAU/MAU) + user_accounts.created_at + TRY_ON_STARTED
 
-Partner bias: ~60–75% of engagement attaches to XIII Elements + HOWS products (detected by
-brand name), with XIII deliberately uplifted vs raw catalog share. Remaining activity spreads
-across other approved brands. Pending moderation stays on synthetic non-partner brands.
+Partner bias: ~60–75% of engagement attaches to the 4 Plus partners (XIII Elements, HOWS,
+Mental Lab, GODMOTHER — detected by brand name). Within that bucket HOWS/XIII stay heavier;
+Mental Lab / GODMOTHER get a fair share so Plus dashboards look alive. Remaining activity
+spreads across other approved brands. Pending moderation stays on synthetic non-partner brands.
 
 Also rebuilds traffic + daily activity through “today” (Asia/Ho_Chi_Minh) so admin charts do
 not cliff to zero after the last demo-world apply. Soft recent signups fill registration gaps.
@@ -87,9 +88,15 @@ TARGET_COMMUNITY_POSTS = 28
 PENDING_PRODUCTS = 14
 
 # Partner share of product-linked activity (within 60–75%).
-PARTNER_SHARE = 0.68
-# Within partner picks: uplift XIII vs tiny catalog share (~9% of partner SKUs).
-XIII_WITHIN_PARTNER = 0.43
+PARTNER_SHARE = 0.70
+# Within partner picks (sums to 1.0): HOWS largest catalog, XIII streetwear hero,
+# Mental Lab / GODMOTHER newer Plus shops — imperfect on purpose.
+PARTNER_PICK_WEIGHTS = {
+    "hows": 0.38,
+    "xiii": 0.27,
+    "mental": 0.22,
+    "godmother": 0.13,
+}
 
 FIRST_NAMES = [
     "An", "Bình", "Chi", "Dũng", "Giang", "Hà", "Hải", "Hùng", "Hương", "Khánh",
@@ -177,7 +184,7 @@ class Product:
     name: str
     image_url: str
     purchase_url: str
-    partner: str | None  # "xiii" | "hows" | None
+    partner: str | None  # "xiii" | "hows" | "mental" | "godmother" | None
 
 
 def sql_str(value: str | None) -> str:
@@ -294,6 +301,10 @@ def classify_partner(brand_name: str) -> str | None:
         return "xiii"
     if n == "hows" or n.startswith("hows ") or "hows®" in n or n == "hows.":
         return "hows"
+    if "mental" in n:
+        return "mental"
+    if "godmother" in n:
+        return "godmother"
     return None
 
 
@@ -375,19 +386,20 @@ def meta(extra: dict | None = None) -> str:
 
 
 def pick_product(
-    xiii: list[Product],
-    hows: list[Product],
+    pools: dict[str, list[Product]],
     other: list[Product],
     all_products: list[Product],
 ) -> Product:
-    """Weighted pick: ~PARTNER_SHARE partners, XIII uplifted inside that bucket."""
-    partner_pool_ok = bool(xiii or hows)
+    """Weighted pick: ~PARTNER_SHARE across 4 Plus partners, else other brands."""
+    live = {k: v for k, v in pools.items() if v}
+    partner_pool_ok = bool(live)
     other_ok = bool(other)
     roll = rng.random()
     if partner_pool_ok and (not other_ok or roll < PARTNER_SHARE):
-        if xiii and hows:
-            return rng.choice(xiii if rng.random() < XIII_WITHIN_PARTNER else hows)
-        return rng.choice(xiii or hows)
+        keys = list(live.keys())
+        weights = [PARTNER_PICK_WEIGHTS.get(k, 0.1) for k in keys]
+        key = rng.choices(keys, weights=weights, k=1)[0]
+        return rng.choice(live[key])
     if other_ok:
         return rng.choice(other)
     return rng.choice(all_products)
@@ -417,23 +429,30 @@ def main() -> None:
     users = [u for u in users if u.id not in recent_id_set]
     rng.shuffle(users)
 
-    xiii = [p for p in products if p.partner == "xiii"]
-    hows = [p for p in products if p.partner == "hows"]
+    partner_pools = {
+        "xiii": [p for p in products if p.partner == "xiii"],
+        "hows": [p for p in products if p.partner == "hows"],
+        "mental": [p for p in products if p.partner == "mental"],
+        "godmother": [p for p in products if p.partner == "godmother"],
+    }
+    xiii = partner_pools["xiii"]
+    hows = partner_pools["hows"]
     other = [p for p in products if p.partner is None]
-    partner_brand_ids = {p.brand_id for p in xiii + hows}
+    partner_brand_ids = {p.brand_id for ps in partner_pools.values() for p in ps}
 
     emit("-- FitMe admin overview activity seed (idempotent, partner-biased)")
     emit(f"-- seed={SEED} tag={SEED_TAG} generated={datetime.now(timezone.utc).isoformat()}")
     emit(
-        f"-- partners: xiii_skus={len(xiii)} hows_skus={len(hows)} other_skus={len(other)} "
-        f"target_partner_share={PARTNER_SHARE} xiii_within_partner={XIII_WITHIN_PARTNER}"
+        f"-- partners: xiii={len(xiii)} hows={len(hows)} mental={len(partner_pools['mental'])} "
+        f"godmother={len(partner_pools['godmother'])} other={len(other)} "
+        f"target_partner_share={PARTNER_SHARE}"
     )
     emit(
         f"-- traffic_start={TRAFFIC_START.isoformat()} today={TODAY.isoformat()} "
         f"recent_signups={RECENT_SIGNUP_USERS} try_started_target={TARGET_TRY_STARTED}"
     )
-    if not xiii and not hows:
-        emit("-- WARNING: no XIII/HOWS products detected by brand_name; falling back to uniform picks")
+    if not any(partner_pools.values()):
+        emit("-- WARNING: no Plus partner products detected by brand_name; falling back to uniform picks")
     emit("BEGIN;")
 
     # --- wipe previous overview-activity cohort only
@@ -810,7 +829,7 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
         engagement_weights = {TODAY: 1.0}
 
     def choose() -> Product:
-        return pick_product(xiii, hows, other, products)
+        return pick_product(partner_pools, other, products)
 
     # --- Activity-weighted cohorts (same DAU series → product funnel stays coherent)
     # Admin “active” = user_activity_days (DAU/WAU/MAU). last_login is not used for those KPIs.
@@ -1069,13 +1088,12 @@ DELETE FROM user_accounts WHERE id IN ({recent_user_ids_sql});
     for u, day in tryon_schedule:
         tid = str(uuid.uuid4())
         product = choose()
-        # Occasional second item from the other partner for multi-brand metadata realism.
+        # Occasional second item from another Plus partner for multi-brand metadata realism.
         second: Product | None = None
         if rng.random() < 0.22:
-            if product.partner == "xiii" and hows:
-                second = rng.choice(hows)
-            elif product.partner == "hows" and xiii:
-                second = rng.choice(xiii)
+            alts = [p for k, ps in partner_pools.items() if k != product.partner for p in ps]
+            if alts:
+                second = rng.choice(alts)
             elif other:
                 second = rng.choice(other)
         preview_id = str(uuid.uuid4())

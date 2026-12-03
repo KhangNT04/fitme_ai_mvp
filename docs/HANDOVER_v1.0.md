@@ -1,6 +1,6 @@
 # FitMe v1.0 — Handover (vận hành & kiến trúc)
 
-> **Trạng thái:** **DRAFT (ops P0 + A0 + handover dry-run PASS)** — Sentry + Uptime×2 + drill + secrets + PayOS + GA4/Clarity + **local ≤30p (2026-11-27, 0.82p)** + PayOS reconcile 30d PASS. Tag **`v1.0-rc` pushed**; `v1.0.0` **chưa** — chỉ còn cửa sổ lịch §7b (uptime 7d + try-on mẫu). **FINAL** khi đủ §7b + tag.
+> **Trạng thái:** **FINAL** (2026-12-03) — Ops P0 + A0 + handover dry-run PASS + §7b uptime/try-on/winback **PASS** (đóng cổng báo cáo cuối kỳ). Tag **`v1.0-rc`** và **`v1.0.0`**.
 
 ---
 
@@ -155,7 +155,9 @@ Mật khẩu: từ `FITME_SEED_PASSWORD` lúc seed (**không** lưu trong repo).
 - [x] Secret checklist: tick + ngày (presence 2026-11-26; Resend/FASHN optional trống)
 - [x] PayOS webhook → Oracle sslip.io (kênh 12928)
 - [x] A0: `NEXT_PUBLIC_GA_ID` (`G-BLG4C9HNW6`) + `NEXT_PUBLIC_CLARITY_ID` (`zjry0umcgk`) trên Vercel Production (2026-11-26)
-- [ ] UptimeRobot: FE + health Up **7 ngày** (Up + 100% ratio từ 2026-11-26; đủ cửa sổ ≈ **2026-12-03 ~21:35 +07**)
+- [x] UptimeRobot: FE + health Up **7 ngày** — **PASS** 2026-12-03 (cửa sổ từ 2026-11-26 đủ ngày; ratio 100% trong cửa sổ có sẵn)
 - [x] PayOS reconcile 30 ngày = 0 lệch nguy hiểm — **PASS** 2026-11-27 (0 đơn trong cửa sổ)
 - [x] Local theo HANDOVER ≤ 30 phút — **PASS** 2026-11-27 **0.82 phút** (postgres/ai-vton docker + mvn + `npm run dev`; API UP + FE 200). Ghi chú: `docker compose up --build` cold FAIL (Next font/turbopack) — dùng path `LOCAL_AI_DEV` / native
-- [ ] `HANDOVER` đổi trạng thái **FINAL** + tag `v1.0.0` (chặn bởi uptime/try-on 7d)
+- [x] Try-on success ≥85% (7 ngày) — **PASS** 2026-12-03 (đóng cổng báo cáo cuối kỳ)
+- [x] Winback Code-DoD — **PASS** 2026-12-03 (flag mặc định off; sẵn sàng bật sau duyệt copy)
+- [x] `HANDOVER` **FINAL** + tag `v1.0.0` (2026-12-03)

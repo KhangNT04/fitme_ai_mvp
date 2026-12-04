@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Seed coherent Brand Plus engagement for the 4 main partner shops.
+"""Seed coherent Brand Plus *engagement* for the 4 main partner shops.
 
 Partners (by brand name): XIII Elements, HOWS, Mental Lab, GODMOTHER.
 
-Makes each partner look like a real Plus customer:
-  - ACTIVE brand_subscriptions (+ realistic paid order history)
+IMPORTANT: never invent PAID billing / PayOS money. Real transfers stay in
+brand_billing_orders from PayOS webhooks. This script only adds activity:
   - PRODUCT_VIEWED / RECOMMENDATION / TRY_ON_* / BUY_CLICKED analytics
   - try_on_requests + try_on_items (drives brand dashboard tryOnAttempts)
   - buy_click_events + brand_leads (+ some confirmed sold)
   - light likes / compares for demand insights
+  - cleanup of any leftover seed:partner-plus-v1:* billing rows
 
 Numbers are imperfect on purpose (market-ish CTR / try→buy / sold rates).
 
@@ -60,9 +61,6 @@ BRAND_TARGETS = {
         "size_cmp": 5,
         "color_cmp": 6,
         "window_days": 8,  # recent Plus window top-up
-        "plus_start": date(2026, 11, 5),
-        "plus_end": date(2027, 1, 4),
-        "renew": True,
     },
     "hows": {
         "names": ("hows",),
@@ -78,9 +76,6 @@ BRAND_TARGETS = {
         "size_cmp": 7,
         "color_cmp": 8,
         "window_days": 8,
-        "plus_start": date(2026, 11, 5),
-        "plus_end": date(2027, 1, 4),
-        "renew": True,
     },
     "mental": {
         "names": ("mental lab", "mentallab"),
@@ -96,9 +91,6 @@ BRAND_TARGETS = {
         "size_cmp": 12,
         "color_cmp": 14,
         "window_days": 28,
-        "plus_start": date(2026, 12, 3),
-        "plus_end": date(2027, 1, 2),
-        "renew": False,
     },
     "godmother": {
         "names": ("godmother",),
@@ -114,9 +106,6 @@ BRAND_TARGETS = {
         "size_cmp": 6,
         "color_cmp": 7,
         "window_days": 24,
-        "plus_start": date(2026, 12, 3),
-        "plus_end": date(2027, 1, 2),
-        "renew": False,
     },
 }
 
@@ -296,10 +285,15 @@ def main() -> None:
         + ", ".join(f"'{seed_uuid('try', i)}'::uuid" for i in range(400))
         + ");"
     )
+    # Never leave fake money in the commerce ledger.
     emit(
         "DELETE FROM brand_billing_orders WHERE payos_payment_link_id LIKE "
         + sql_str(f"seed:{SEED_TAG}:%")
         + ";"
+    )
+    emit(
+        "-- Money / brand_subscriptions are owned by real PayOS webhooks; "
+        "this seed must not INSERT PAID orders or overwrite last_order_id."
     )
 
     # Prefer older users for engagement weight
@@ -310,74 +304,12 @@ def main() -> None:
         return rng.choices(weighted_users, weights=user_weights, k=1)[0]
 
     try_idx = 0
-    plan_code_sql = "(SELECT id FROM billing_plans WHERE code = 'BRAND_PLUS' LIMIT 1)"
 
     for key, cfg in BRAND_TARGETS.items():
         pool = by_partner[key]
         brand_id = pool[0].brand_id
         brand_label = pool[0].brand_name
-        emit(f"-- === {brand_label} ({key}) ===")
-
-        # Subscription: ACTIVE with market-realistic window
-        start = cfg["plus_start"]
-        end = cfg["plus_end"]
-        order_now_id = seed_uuid("order", key, "current")
-        # Amount: list 999000, some with 0% some with soft promo 10–20% (not all 50%).
-        if key in ("xiii", "hows"):
-            # Established partners: first month promo 15%, renew full price-ish with small loyalty 5%
-            first_amt, first_disc = 849150, 15  # ~15% off
-            renew_amt, renew_disc = 949050, 5
-        else:
-            # New Plus: soft launch voucher ~20%
-            first_amt, first_disc = 799200, 20
-            renew_amt, renew_disc = first_amt, first_disc
-
-        emit(
-            "INSERT INTO brand_billing_orders "
-            "(id, brand_id, plan_id, order_code, list_price, discount_percent_applied, amount, "
-            "status, payos_payment_link_id, paid_at, created_at, updated_at) "
-            f"VALUES ('{order_now_id}'::uuid, '{brand_id}'::uuid, {plan_code_sql}, "
-            f"nextval('payos_order_code_seq'), 999000, {first_disc if not cfg['renew'] else renew_disc}, "
-            f"{first_amt if not cfg['renew'] else renew_amt}, 'PAID', "
-            f"{sql_str(f'seed:{SEED_TAG}:{key}:current')}, "
-            f"'{ts(start if not cfg['renew'] else date(2026, 12, 2))}'::timestamptz, "
-            f"'{ts(start if not cfg['renew'] else date(2026, 12, 2))}'::timestamptz, "
-            f"'{ts(start if not cfg['renew'] else date(2026, 12, 2))}'::timestamptz) "
-            "ON CONFLICT (id) DO NOTHING;"
-        )
-
-        if cfg["renew"]:
-            order_prev_id = seed_uuid("order", key, "prev")
-            prev_day = start
-            emit(
-                "INSERT INTO brand_billing_orders "
-                "(id, brand_id, plan_id, order_code, list_price, discount_percent_applied, amount, "
-                "status, payos_payment_link_id, paid_at, created_at, updated_at) "
-                f"VALUES ('{order_prev_id}'::uuid, '{brand_id}'::uuid, {plan_code_sql}, "
-                f"nextval('payos_order_code_seq'), 999000, {first_disc}, {first_amt}, 'PAID', "
-                f"{sql_str(f'seed:{SEED_TAG}:{key}:prev')}, "
-                f"'{ts(prev_day)}'::timestamptz, '{ts(prev_day)}'::timestamptz, "
-                f"'{ts(prev_day)}'::timestamptz) "
-                "ON CONFLICT (id) DO NOTHING;"
-            )
-            last_order = order_now_id
-        else:
-            last_order = order_now_id
-
-        emit(
-            "INSERT INTO brand_subscriptions "
-            "(id, brand_id, plan_id, status, starts_at, ends_at, last_order_id, created_at, updated_at) "
-            f"VALUES ('{seed_uuid('sub', key)}'::uuid, '{brand_id}'::uuid, {plan_code_sql}, "
-            f"'ACTIVE', '{start.isoformat()} 03:00:00+00', '{end.isoformat()} 03:00:00+00', "
-            f"'{last_order}'::uuid, NOW(), NOW()) "
-            "ON CONFLICT (brand_id) DO UPDATE SET "
-            "status = 'ACTIVE', "
-            f"starts_at = EXCLUDED.starts_at, "
-            f"ends_at = EXCLUDED.ends_at, "
-            "last_order_id = EXCLUDED.last_order_id, "
-            "plan_id = EXCLUDED.plan_id, "
-            "updated_at = NOW();"
-        )
+        emit(f"-- === {brand_label} ({key}) engagement only ===")
 
         # --- product views
         for i in range(cfg["views"]):

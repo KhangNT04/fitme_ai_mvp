@@ -37,6 +37,11 @@ public class BillingCommerceService {
     private static final int MAX_ORDERS = 500;
     private static final int MAX_SUBSCRIPTIONS = 500;
 
+    /** Exclude mock/seed PayOS link ids from “doanh thu thật”. */
+    private static final String LIVE_PAYMENT_SQL =
+            " AND COALESCE(payos_payment_link_id LIKE 'mock-%'"
+                    + " OR payos_payment_link_id LIKE 'seed:%', FALSE) = FALSE";
+
     private final JdbcTemplate jdbc;
     private final FitMeProperties properties;
     private final AppClock clock;
@@ -52,10 +57,12 @@ public class BillingCommerceService {
 
         CommerceOverviewDto.AudienceSlice consumer = audienceSlice(
                 sum("SELECT COALESCE(SUM(amount_vnd),0) FROM consumer_billing_orders WHERE status = 'PAID'"
-                        + " AND paid_at >= ? AND COALESCE(payos_payment_link_id LIKE 'mock-%', FALSE) = FALSE", from),
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
                 sum("SELECT COALESCE(SUM(amount_vnd),0) FROM consumer_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
-                count("SELECT COUNT(*) FROM consumer_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
-                count("SELECT COUNT(DISTINCT user_id) FROM consumer_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
+                count("SELECT COUNT(*) FROM consumer_billing_orders WHERE status = 'PAID'"
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
+                count("SELECT COUNT(DISTINCT user_id) FROM consumer_billing_orders WHERE status = 'PAID'"
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
                 count("""
                         SELECT COUNT(*) FROM consumer_subscriptions
                         WHERE status = 'ACTIVE' AND expires_at > ?
@@ -66,10 +73,12 @@ public class BillingCommerceService {
 
         CommerceOverviewDto.AudienceSlice brand = audienceSlice(
                 sum("SELECT COALESCE(SUM(amount),0) FROM brand_billing_orders WHERE status = 'PAID'"
-                        + " AND paid_at >= ? AND COALESCE(payos_payment_link_id LIKE 'mock-%', FALSE) = FALSE", from),
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
                 sum("SELECT COALESCE(SUM(amount),0) FROM brand_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
-                count("SELECT COUNT(*) FROM brand_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
-                count("SELECT COUNT(DISTINCT brand_id) FROM brand_billing_orders WHERE status = 'PAID' AND paid_at >= ?", from),
+                count("SELECT COUNT(*) FROM brand_billing_orders WHERE status = 'PAID'"
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
+                count("SELECT COUNT(DISTINCT brand_id) FROM brand_billing_orders WHERE status = 'PAID'"
+                        + " AND paid_at >= ?" + LIVE_PAYMENT_SQL, from),
                 count("""
                         SELECT COUNT(*) FROM brand_subscriptions
                         WHERE status = 'ACTIVE' AND ends_at > ?
@@ -296,7 +305,7 @@ public class BillingCommerceService {
                         .partyName(rs.getString("display_name"))
                         .partyEmail(rs.getString("email"))
                         .planName(rs.getString("plan_name"))
-                        .mock(linkId != null && linkId.startsWith("mock-"))
+                        .mock(isNonLivePaymentLink(linkId))
                         .createdAt(toInstant(rs.getTimestamp("created_at")))
                         .paidAt(toInstant(rs.getTimestamp("paid_at")))
                         .build();
@@ -328,7 +337,7 @@ public class BillingCommerceService {
                         .partyId(rs.getObject("party_id", UUID.class))
                         .partyName(rs.getString("brand_name"))
                         .planName(rs.getString("plan_name"))
-                        .mock(linkId != null && linkId.startsWith("mock-"))
+                        .mock(isNonLivePaymentLink(linkId))
                         .createdAt(toInstant(rs.getTimestamp("created_at")))
                         .paidAt(toInstant(rs.getTimestamp("paid_at")))
                         .build();
@@ -370,7 +379,7 @@ public class BillingCommerceService {
                         .partyName(rs.getString("display_name"))
                         .partyEmail(rs.getString("email"))
                         .planName(rs.getString("plan_name"))
-                        .mock(linkId != null && linkId.startsWith("mock-"))
+                        .mock(isNonLivePaymentLink(linkId))
                         .createdAt(toInstant(rs.getTimestamp("created_at")))
                         .paidAt(toInstant(rs.getTimestamp("paid_at")))
                         .build());
@@ -411,13 +420,21 @@ public class BillingCommerceService {
                         .partyName(rs.getString("brand_name"))
                         .partyEmail(null)
                         .planName(rs.getString("plan_name"))
-                        .mock(linkId != null && linkId.startsWith("mock-"))
+                        .mock(isNonLivePaymentLink(linkId))
                         .createdAt(toInstant(rs.getTimestamp("created_at")))
                         .paidAt(toInstant(rs.getTimestamp("paid_at")))
                         .build());
             }
             return null;
         }, args.toArray());
+    }
+
+    static boolean isNonLivePaymentLink(String linkId) {
+        if (linkId == null || linkId.isBlank()) {
+            return false;
+        }
+        String lower = linkId.toLowerCase(Locale.ROOT);
+        return lower.startsWith("mock-") || lower.startsWith("seed:");
     }
 
     private static void appendStatusFilter(StringBuilder sql, List<Object> args, String statusFilter) {

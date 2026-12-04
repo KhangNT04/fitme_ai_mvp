@@ -79,7 +79,8 @@ public class AdminMetricsService {
                 SELECT 'PREMIUM_SUBSCRIPTION' AS kind, b.id, CAST(b.payos_order_code AS VARCHAR) AS reference,
                        b.payos_order_code, b.amount_vnd AS amount, b.paid_at, u.id AS user_id,
                        u.display_name AS customer_name, u.email,
-                       COALESCE(b.payos_payment_link_id LIKE 'mock-%', FALSE) AS mock
+                       COALESCE(b.payos_payment_link_id LIKE 'mock-%'
+                                OR b.payos_payment_link_id LIKE 'seed:%', FALSE) AS mock
                 FROM consumer_billing_orders b JOIN user_accounts u ON u.id = b.user_id
                 WHERE b.status = 'PAID'
                 ORDER BY b.paid_at DESC NULLS LAST
